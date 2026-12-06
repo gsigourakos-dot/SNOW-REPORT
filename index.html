@@ -71,12 +71,15 @@ function aggregate(h){
   const by={};h.time.forEach((t,i)=>{(by[t.slice(0,10)]=by[t.slice(0,10)]||[]).push(i)});
   return Object.keys(by).sort().map(date=>{
     const ix=by[date],g=k=>ix.map(i=>h[k]?h[k][i]:null),hr=i=>+h.time[i].slice(11,13);
-    const T=g("temperature_2m"),S=g("snowfall"),W=g("wind_speed_10m"),D=g("wind_direction_10m");
+    const T=g("temperature_2m"),W=g("wind_speed_10m"),D=g("wind_direction_10m"),P=g("precipitation");
+    let S=g("snowfall"),RN=g("rain");
+    if(h.precipitation){const fr=t=>t==null?null:t<=.5?1:t>=2?0:(2-t)/1.5,ra=t=>t<=-10?1.4:t<=-5?1.1:t<=-2?.9:.7;
+      S=P.map((p,j)=>p==null||T[j]==null?null:p*fr(T[j])*ra(T[j]));RN=P.map((p,j)=>p==null||T[j]==null?null:p*(1-fr(T[j])))}
     const night=ix.filter(i=>hr(i)<8),gn=k=>night.map(i=>h[k]?h[k][i]:null);
     const sh=ix.filter((i,j)=>S[j]>0);
     let u=0,v=0;W.forEach((w,j)=>{if(w!=null&&D[j]!=null){u+=w*Math.sin(D[j]*Math.PI/180);v+=w*Math.cos(D[j]*Math.PI/180)}});
     const dep=g("snow_depth").filter(x=>x!=null);
-    return {date,snow:r1(sum(S)),rain:r1(sum(g("rain"))),tmin:mn(T),tmax:mx(T),tmean:r1(avg(T)),wind:r1(avg(W)),gust:mx(g("wind_gusts_10m")),
+    return {date,snow:r1(sum(S)),rain:r1(sum(RN)),tmin:mn(T),tmax:mx(T),tmean:r1(avg(T)),wind:r1(avg(W)),gust:mx(g("wind_gusts_10m")),
       dir:(u||v)?Math.round((Math.atan2(u,v)*180/Math.PI+360)%360):null,rh:r1(avg(g("relative_humidity_2m"))),cloud:r1(avg(g("cloud_cover"))),
       flmin:mn(g("freezing_level_height")),flmax:mx(g("freezing_level_height")),depth:dep.length?dep[dep.length-1]:null,
       thawH:T.filter(t=>t!=null&&t>0).length,
@@ -148,7 +151,7 @@ let FC=null,ARC=null,DATA=null,T0=0,sel=0,selDate=null,cur=null,htab="list",mtab
 const dl=s=>{const d=new Date(s+"T12:00");return WD[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)};
 const shift=(s,n)=>{const d=new Date(s+"T12:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const LL=a=>"latitude="+a.map(m=>m[1])+"&longitude="+a.map(m=>m[2])+"&elevation="+a.map(m=>m[3]);
-const HVARS="temperature_2m,relative_humidity_2m,snowfall,rain,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover";
+const HVARS="temperature_2m,relative_humidity_2m,snowfall,rain,precipitation,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover";
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();return Array.isArray(a)?a:[a]}
 function build(){
@@ -160,9 +163,9 @@ function build(){
 async function load(force){
   $("st").textContent="Φόρτωση δεδομένων…";
   try{
-    let c=force?null:ls.get("xioniF");if(c&&Date.now()-c.t>36e5)c=null;
+    let c=force?null:ls.get("xioniF2");if(c&&Date.now()-c.t>36e5)c=null;
     if(!c){const a=await getJ("https://api.open-meteo.com/v1/forecast?"+LL(M)+"&hourly="+HVARS+",freezing_level_height&past_days="+PAST+"&forecast_days="+FUT+"&timezone=Europe%2FAthens");
-      c={t:Date.now(),d:a.map(x=>aggregate(x.hourly))};ls.set("xioniF",c)}
+      c={t:Date.now(),d:a.map(x=>aggregate(x.hourly))};ls.set("xioniF2",c)}
     FC=c.d;if(force)ALT={};
     $("st").textContent="Ενημέρωση: "+new Date(c.t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"short"});
     build();loadArc();
@@ -170,12 +173,12 @@ async function load(force){
 }
 async function loadArc(){
   const end=shift(FC[0][0].date,-1),start=shift(end,-HIST+1);
-  let c=ls.get("xioniA");
+  let c=ls.get("xioniA2");
   if(!c||c.end!==end){
     ast="Λήψη ιστορικού 4 μηνών…";
     try{const out=[];
       for(let i=0;i<M.length;i+=7){const a=await getJ("https://archive-api.open-meteo.com/v1/archive?"+LL(M.slice(i,i+7))+"&start_date="+start+"&end_date="+end+"&hourly="+HVARS+"&timezone=Europe%2FAthens");a.forEach(x=>out.push(aggregate(x.hourly)))}
-      c={end,d:out};ls.set("xioniA",c);
+      c={end,d:out};ls.set("xioniA2",c);
     }catch(e){ast="Το ιστορικό 4 μηνών δεν φορτώθηκε ("+e.message+")· η στρωματογραφία βασίζεται στις τελευταίες 10 ημέρες.";build();return}
   }
   ARC=c.d;ast="Το ιστορικό από "+dl(start)+" έχει φορτωθεί.";build();
@@ -301,7 +304,7 @@ function homeView(){
   if(htab==="rep")return report(rows);
   if(htab==="data")return `<div class="c"><h3>Αρχείο καιρικών συνθηκών</h3><p>Ημερήσια στοιχεία των τελευταίων 4 μηνών για κάθε βουνό (χιονόπτωση, βροχή, θερμοκρασίες, άνεμος, υγρασία, νεφοκάλυψη, ύψος χιονιού, εκτίμηση πιθανότητας), σε αρχείο CSV που ανοίγει στο Excel.</p><div class="bar"><button class="btn" id="csv" ${ARC?"":"disabled"}>Λήψη αρχείου 4 μηνών (CSV)</button><button class="btn" id="re">Ανανέωση δεδομένων</button></div><p class="e">${ast}</p></div>
   <div class="c">${CRIT}</div>
-  <div class="c e">Πηγή δεδομένων: Open-Meteo (ωριαία δεδομένα μοντέλων· ιστορικό 4 μηνών από το αρχείο επανανάλυσης, τελευταίες 10 ημέρες και πρόγνωση από τα επιχειρησιακά μοντέλα· θερμοκρασία ανηγμένη στο αναγραφόμενο υψόμετρο). Ο άνεμος του μοντέλου (10 m) κατά κανόνα υποεκτιμά τον άνεμο στις κορυφογραμμές, ενώ το ύψος χιονιού του μοντέλου αφορά το μέσο υψόμετρο του πλέγματος και είναι ενδεικτικό. Οι συντεταγμένες και τα υψόμετρα των ορεινών όγκων είναι κατά προσέγγιση. Η στρωματογραφία είναι υπολογιστική εκτίμηση και όχι μέτρηση. Χάρτες: Windy.com.</div>${WARN}`;
+  <div class="c e">Πηγή δεδομένων: Open-Meteo (ωριαία δεδομένα μοντέλων· ιστορικό 4 μηνών από το αρχείο επανανάλυσης, τελευταίες 10 ημέρες και πρόγνωση από τα επιχειρησιακά μοντέλα· θερμοκρασία ανηγμένη στο αναγραφόμενο υψόμετρο). Η χιονόπτωση υπολογίζεται από τον συνολικό υετό του μοντέλου και τη θερμοκρασία στο υψόμετρο της κορυφής (χιόνι έως +0,5 °C, μικτός υετός έως +2 °C), διότι το μοντέλο διακρίνει βροχή και χιόνι στο χαμηλότερο μέσο υψόμετρο του πλέγματος· τα ορεινά ύψη υετού συχνά υποεκτιμώνται από τα μοντέλα. Ο άνεμος του μοντέλου (10 m) κατά κανόνα υποεκτιμά τον άνεμο στις κορυφογραμμές, ενώ το ύψος χιονιού του μοντέλου αφορά το μέσο υψόμετρο του πλέγματος και είναι ενδεικτικό. Οι συντεταγμένες και τα υψόμετρα των ορεινών όγκων είναι κατά προσέγγιση. Η στρωματογραφία είναι υπολογιστική εκτίμηση και όχι μέτρηση. Χάρτες: Windy.com.</div>${WARN}`;
   rows.sort(so==="geo"?(x,y)=>y.m[1]-x.m[1]:so==="abc"?(x,y)=>x.m[0].localeCompare(y.m[0],"el"):so==="s72"?(x,y)=>y.a.s72-x.a.s72:(x,y)=>y.a.lvl-x.a.lvl||y.a.score-x.a.score||y.a.s72-x.a.s72);
   return `<div class="bar">Ταξινόμηση <select id="sort">${[["lvl","Πιθανότητα χιονοστιβάδας"],["s72","Νέο χιόνι 72 ωρών"],["geo","Βορράς → Νότος"],["abc","Αλφαβητικά"]].map(([k,l])=>`<option value="${k}" ${k===so?"selected":""}>${l}</option>`).join("")}</select></div>`+
   rows.map(({m,i,a})=>{const d=DATA[i][sel];return `<div class="c row" data-m="${i}"><div><div class="n">${m[0]}</div><div class="e">${m[3]} m · νέο χιόνι ${f(d.snow)} / ${f(a.s72)} cm · ${f(d.tmin)} / ${f(d.tmax)} °C · ${cmp(d.dir)} ${f(d.wind)} km/h</div></div><span class="b" style="background:${pc(a)}">${a.pack?PR[a.pr]:"—"}</span><span style="color:var(--mut);font-size:20px">›</span></div>`}).join("");
