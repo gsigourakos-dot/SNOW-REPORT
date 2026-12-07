@@ -179,7 +179,7 @@ function build(){
 const MMS="ecmwf_ifs025,icon_seamless,gfs_seamless,meteofrance_seamless,ukmo_seamless";
 async function mmPrecip(a,qs){
   try{const b=await getJ("https://api.open-meteo.com/v1/forecast?"+qs+"&hourly=precipitation&models="+MMS+"&past_days="+PAST+"&forecast_days="+FUT+"&timezone=Europe%2FAthens");
-    a.forEach((x,i)=>{const h=b[i].hourly,ks=Object.keys(h).filter(k=>k!=="time"),ix={};h.time.forEach((t,k)=>ix[t]=k);
+    a.forEach((x,i)=>{const h=b[i].hourly,ks=Object.keys(h).filter(k=>k.startsWith("precipitation")),ix={};h.time.forEach((t,k)=>ix[t]=k);
       x.hourly.precipitation=x.hourly.time.map((t,k)=>{const j=ix[t];if(j==null)return x.hourly.precipitation[k];const v=ks.map(q=>h[q][j]).filter(y=>y!=null);return v.length?v.reduce((p,y)=>p+y,0)/v.length:x.hourly.precipitation[k]})});return true}
   catch(e){return false}
 }
