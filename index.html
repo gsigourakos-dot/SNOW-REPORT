@@ -152,7 +152,7 @@ const LS={old:"Παλαιό χιόνι",dry:"Ξηρό νέο χιόνι",powder:
 const HV={powder:1,dry:2,moist:2.5,wet:2,slab:3.5,old:3.5,crust:4.5},HN={powder:"F",dry:"4F",moist:"4F–1F",wet:"4F",slab:"1F–P",old:"1F–P",crust:"P–K"};
 const WD=["Κυ","Δε","Τρ","Τε","Πε","Πα","Σα"],MO=["Ιαν","Φεβ","Μαρ","Απρ","Μαϊ","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"];
 const HT=[["list","Βουνά"],["map","Χάρτης"],["rep","Αναφορά"],["data","Αρχείο & πηγές"]];
-const MT=[["sum","Σύνοψη"],["pack","Χιονόστρωμα"],["wx","Καιρός"],["alt","Υψόμετρα"],["field","Πεδίο"],["map","Χάρτης"]];
+const MT=[["sum","Σύνοψη"],["pack","Χιονόστρωμα"],["wx","Καιρός"],["alt","Υψόμετρα"],["trails","Διαδρομές"],["field","Πεδίο"],["map","Χάρτης"]];
 const OV=[["radar","Ραντάρ"],["satellite","Δορυφόρος"],["rain","Βροχή/χιόνι"],["snowAccu","Νέο χιόνι"],["snowcover","Ύψος χιονιού"],["wind","Άνεμος"],["gust","Ριπές"],["temp","Θερμοκρασία"],["clouds","Νέφη"]];
 const LEV=[["surface","Επιφάνεια"],["850h","1500 m"],["800h","2000 m"],["700h","3000 m"]];
 const PL=[925,850,800,750,700,650];
@@ -248,6 +248,106 @@ function hourView(i){
     const sym=sn>=.1&&rn>=.1?"🌨️":sn>=.1?"❄️":rn>=.1?"🌧️":c==null?"":c<25?(hh<7||hh>17?"🌙":"☀️"):c<70?"⛅":"☁️";
     return `<tr class="${h.time[k].slice(0,13)===now?"sel":""}"><td>${h.time[k].slice(11,16)}</td><td style="text-align:center">${sym}</td><td class="${t>0?"warm":"cold"}">${Math.round(t)||0}°</td><td>${Math.round(wch(t,w))||0}°</td><td>${sn>=.1?f(sn,1)+" cm":""}${sn>=.1&&rn>=.1?" + ":""}${rn>=.1?f(rn,1)+" mm":""}${sn<.1&&rn<.1?"–":""}</td><td>${cmp(g("wind_direction_10m",k))} ${f(w)} / ${f(g("wind_gusts_10m",k))}</td><td>${f(c)}</td><td>${f(g("relative_humidity_2m",k))}</td></tr>`}).join("");
   return `<div class="c">${hd}<div class="tw"><table><tr><th>Ώρα</th><th></th><th>T</th><th>Αίσθ.</th><th>Χιόνι / βροχή</th><th>Άνεμος / ριπές</th><th>Νέφη %</th><th>Υγρ. %</th></tr>${rows}</table></div><div class="e" style="margin-top:6px">Σύνολο ημέρας: χιόνι ${f(ts,1)} cm, βροχή ${f(trn,1)} mm · άνεμος σε km/h · τονισμένη η τρέχουσα ώρα.${sel<T0?" Για παρελθούσες ημέρες εμφανίζονται οι τιμές του μοντέλου, όχι μετρήσεις.":""}</div></div>`;
+}
+let TR={},trSel=null,trBusy="";
+const hav=(a,b)=>{const p=Math.PI/180,x=(b[1]-a[1])*p*Math.cos((a[0]+b[0])*p/2),y=(b[0]-a[0])*p;return 6371000*Math.hypot(x,y)};
+const off=(p,dn,de)=>[p[0]+dn/111320,p[1]+de/(111320*Math.cos(p[0]*Math.PI/180))];
+const plen=pts=>{let L=0;for(let k=1;k<pts.length;k++){const d=hav(pts[k-1],pts[k]);if(d<1500)L+=d}return L};
+function resample(pts,step,max){
+  const L=plen(pts);if(L>step*max)step=L/max;const out=[[pts[0][0],pts[0][1],0]];let acc=0,next=step;
+  for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],d=hav(a,b);if(d>=1500||d===0)continue;
+    while(acc+d>=next){const t=(next-acc)/d;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,next]);next+=step}acc+=d}
+  return out;
+}
+function chain(ws){
+  ws=ws.filter(w=>w.length>1);if(!ws.length)return [];let out=ws.shift().slice();
+  while(ws.length){const en=out[out.length-1],st=out[0];let bi=0,bd=1e12,md=0;
+    ws.forEach((w,k)=>{[[en,w[0],0],[en,w[w.length-1],1],[st,w[w.length-1],2],[st,w[0],3]].forEach(([a,b,m])=>{const d=hav(a,b);if(d<bd){bd=d;bi=k;md=m}})});
+    const w=ws.splice(bi,1)[0];out=md===0?out.concat(w):md===1?out.concat(w.slice().reverse()):md===2?w.concat(out):w.slice().reverse().concat(out)}
+  return out;
+}
+const thin=(pts,n)=>{if(pts.length<=n)return pts;const s=pts.length/n,o=[];for(let k=0;k<n;k++)o.push(pts[Math.floor(k*s)]);o.push(pts[pts.length-1]);return o};
+const gpxStore=()=>ls.get("xioniG")||{};
+function trails(i){if(!TR[i])TR[i]={list:(gpxStore()[M[i][0]]||[]).map(t=>({...t,gpx:true})),osm:false};return TR[i]}
+async function loadOsm(i){
+  const m=M[i],T=trails(i);trBusy="Αναζήτηση μονοπατιών στο OpenStreetMap…";render();
+  try{const q=`[out:json][timeout:25];(relation["route"~"^(hiking|foot)$"](around:7000,${m[1]},${m[2]});way["highway"~"^(path|footway|track)$"]["name"](around:7000,${m[1]},${m[2]}););out geom(${m[1]-.08},${m[2]-.1},${m[1]+.08},${m[2]+.1});`;
+    const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q)});if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json(),by={};
+    j.elements.forEach(e=>{const g=x=>(x||[]).filter(Boolean).map(p=>[p.lat,p.lon]),nm=(e.tags&&(e.tags.name||e.tags.ref))||"";
+      const ws=e.type==="relation"?(e.members||[]).filter(x=>x.type==="way"&&x.geometry).map(x=>g(x.geometry)):[g(e.geometry)];
+      const key=nm||("Διαδρομή "+e.id);(by[key]=by[key]||[]).push(...ws)});
+    const list=Object.entries(by).map(([name,ws])=>{const pts=thin(chain(ws),300);return {id:"o"+name,name,pts,km:plen(pts)/1000}}).filter(t=>t.km>=1).sort((a,b)=>b.km-a.km).slice(0,15);
+    T.list=T.list.filter(t=>t.gpx).concat(list);T.osm=true;trBusy=list.length?"":"Δεν βρέθηκαν χαρτογραφημένες πεζοπορικές διαδρομές σε ακτίνα 7 km· μπορείτε να εισαγάγετε αρχείο GPX.";
+  }catch(e){trBusy="Η αναζήτηση στο OpenStreetMap απέτυχε ("+e.message+")· δοκιμάστε ξανά ή εισαγάγετε αρχείο GPX."}
+  if(cur===i&&mtab==="trails")render();
+}
+function readGpx(file,i){
+  const fr=new FileReader();fr.onload=()=>{try{const x=new DOMParser().parseFromString(fr.result,"application/xml");let n=[...x.querySelectorAll("trkpt")];if(!n.length)n=[...x.querySelectorAll("rtept")];
+      const pts=thin(n.map(e=>[+e.getAttribute("lat"),+e.getAttribute("lon")]).filter(p=>isFinite(p[0])&&isFinite(p[1])),300).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);
+      if(pts.length<2)throw new Error("δεν βρέθηκαν σημεία διαδρομής");
+      const nm=(x.querySelector("trk > name, rte > name, metadata > name")||{}).textContent||file.name.replace(/\.gpx$/i,"");
+      const t={id:"g"+Date.now(),name:nm.trim().slice(0,60),pts,km:plen(pts)/1000},o=gpxStore();(o[M[i][0]]=o[M[i][0]]||[]).push(t);ls.set("xioniG",o);
+      trails(i).list.unshift({...t,gpx:true});trSel=t.id;trBusy="";openTrail(i,t.id)}catch(e){trBusy="Το αρχείο GPX δεν διαβάστηκε ("+e.message+").";render()}};
+  fr.readAsText(file);
+}
+async function elevs(co){const out=[];for(let k=0;k<co.length;k+=100){const c=co.slice(k,k+100),r=await fetch("https://api.open-meteo.com/v1/elevation?latitude="+c.map(x=>x[0].toFixed(5))+"&longitude="+c.map(x=>x[1].toFixed(5)));if(!r.ok)throw new Error("HTTP "+r.status);out.push(...(await r.json()).elevation)}return out}
+async function terrain(tr){
+  const P=resample(tr.pts,120,60),D=60,co=[];P.forEach(p=>co.push(p,off(p,D,0),off(p,-D,0),off(p,0,D),off(p,0,-D)));
+  const z=await elevs(co),T=P.map((p,k)=>{const [c,n,s,e,w]=z.slice(k*5,k*5+5),gx=(e-w)/(2*D),gy=(n-s)/(2*D),g=Math.hypot(gx,gy)||1e-9;
+    return {lat:p[0],lon:p[1],d:p[2],z:c,sl:Math.atan(g)*180/Math.PI,asp:(Math.atan2(-gx,-gy)*180/Math.PI+360)%360,ux:gx/g,uy:gy/g}});
+  const co2=[];T.forEach(t=>co2.push(off([t.lat,t.lon],t.uy*150,t.ux*150),off([t.lat,t.lon],t.uy*300,t.ux*300)));
+  const z2=await elevs(co2);T.forEach((t,k)=>{const a=z2[k*2],b=z2[k*2+1];t.ab=Math.max(Math.atan((a-t.z)/150),Math.atan((b-a)/150))*180/Math.PI});
+  tr.t=T;
+}
+async function openTrail(i,id){
+  const tr=trails(i).list.find(t=>t.id===id);trSel=id;if(!tr)return render();
+  if(!tr.t&&!tr.err){trBusy="Ανάλυση εδάφους της διαδρομής…";render();try{await terrain(tr);trBusy=""}catch(e){tr.err=e.message;trBusy=""}}
+  if(cur===i&&mtab==="trails")render();
+}
+function rate(i,tr){
+  const A=[analyze(ALL[0][i],sel),analyze(ALL[1][i],sel)];
+  const S=tr.t.map(t=>{const a=A[t.z>=M[i][3]-250?0:1],n=cmp(t.asp),tc=t.sl>=27?2:(t.sl>=20||t.ab>=27)?1:0;
+    if(!a.pack||(M[i][3]-t.z>900&&a.tot<40))return -1;if(!tc)return 0;const sc=a.P.filter(p=>p.sc>0),lee=a.lee.includes(n),onlyW=sc.length>0&&sc.every(p=>p.t==="Πλάκες ανέμου");
+    return Math.max(0,Math.min(3,a.pr+(lee?1:0)-(onlyW&&!lee?1:0)-(tc===1?1:0)))});
+  const mx=Math.max(...S),crit=[];
+  if(mx>=1){let st=null;S.forEach((s,k)=>{if(s===mx&&st==null)st=k;if((s!==mx||k===S.length-1)&&st!=null){const en=s===mx?k:k-1,seg=tr.t.slice(st,en+1);
+      crit.push(`χλμ. ${f(tr.t[st].d/1000,1)}–${f(tr.t[en].d/1000,1)} · ${f(Math.min(...seg.map(x=>x.z)))}–${f(Math.max(...seg.map(x=>x.z)))} m · έκθεση ${[...new Set(seg.map(x=>cmp(x.asp)))].join("/")} · κλίση έως ~${f(Math.max(...seg.map(x=>x.sl)))}°${Math.max(...seg.map(x=>x.ab))>=27?" · απότομη πλαγιά από πάνω":""}`);st=null}})}
+  return {S,mx,crit,A,steep:tr.t.filter(t=>t.sl>=27).length/tr.t.length*100,above:tr.t.filter(t=>t.sl<27&&t.ab>=27).length/tr.t.length*100};
+}
+const sc4=s=>LC[s<0?0:s===0?1:s===1?2:3],RT=["Μικρή","Μέτρια","Αυξημένη","Μεγάλη"];
+function trailDetail(i,tr){
+  if(tr.err)return `<div class="c e">Δεν ήταν δυνατή η ανάλυση του εδάφους (${tr.err}).</div>`;
+  if(!tr.t)return "";
+  const R=rate(i,tr),T=tr.t,W=340,las=T.map(t=>t.lat),los=T.map(t=>t.lon),k=Math.cos(las[0]*Math.PI/180);
+  const x0=Math.min(...los),x1=Math.max(...los),y0=Math.min(...las),y1=Math.max(...las),sx=Math.max((x1-x0)*k,(y1-y0),1e-4),H=200,scl=Math.min((W-20)/((x1-x0)*k||1e-4),(H-20)/((y1-y0)||1e-4));
+  const X=t=>10+(t.lon-x0)*k*scl,Y=t=>H-10-(t.lat-y0)*scl;
+  let plan=`<svg class="fit" viewBox="0 0 ${W} ${H}" role="img" aria-label="Κάτοψη διαδρομής">`;
+  for(let n=1;n<T.length;n++)plan+=`<line x1="${X(T[n-1]).toFixed(1)}" y1="${Y(T[n-1]).toFixed(1)}" x2="${X(T[n]).toFixed(1)}" y2="${Y(T[n]).toFixed(1)}" stroke="${sc4(Math.max(R.S[n-1],R.S[n]))}" stroke-width="4" stroke-linecap="round"/>`;
+  plan+=`<circle cx="${X(T[0])}" cy="${Y(T[0])}" r="5" fill="var(--ink)"/><text x="${X(T[0])+7}" y="${Y(T[0])+4}" font-size="10" fill="var(--ink)">αρχή</text><text x="${W-6}" y="12" font-size="10" text-anchor="end" fill="var(--mut)">Β ↑</text></svg>`;
+  const zs=T.map(t=>t.z),z0=Math.min(...zs),z1=Math.max(...zs),L=T[T.length-1].d||1,PH=130,px=t=>34+t.d/L*(W-40),py=z=>PH-18-(z-z0)/((z1-z0)||1)*(PH-30);
+  let prof=`<svg class="fit" viewBox="0 0 ${W} ${PH}" role="img" aria-label="Υψομετρικό προφίλ"><text x="30" y="${py(z1)+3}" font-size="9" text-anchor="end" fill="var(--mut)">${f(z1)}</text><text x="30" y="${py(z0)+3}" font-size="9" text-anchor="end" fill="var(--mut)">${f(z0)}</text>`;
+  for(let n=1;n<T.length;n++)prof+=`<polygon points="${px(T[n-1])},${PH-18} ${px(T[n-1])},${py(T[n-1].z)} ${px(T[n])},${py(T[n].z)} ${px(T[n])},${PH-18}" fill="${sc4(Math.max(R.S[n-1],R.S[n]))}" opacity=".85"/>`;
+  prof+=`<text x="34" y="${PH-5}" font-size="9" fill="var(--mut)">0</text><text x="${W-6}" y="${PH-5}" font-size="9" text-anchor="end" fill="var(--mut)">${f(L/1000,1)} χλμ.</text></svg>`;
+  let asc=0;for(let n=1;n<T.length;n++)asc+=Math.max(0,T[n].z-T[n-1].z);
+  const d=DATA[i][sel],hi=R.A[0],txt=R.mx<0?"Στο υψόμετρο της διαδρομής το μοντέλο δεν δείχνει αξιόλογο χιονόστρωμα για την ημέρα αυτή.":R.mx===0?(R.steep+R.above<1?"Η διαδρομή κινείται σε ήπιο έδαφος, χωρίς απότομες πλαγιές επάνω της ή ακριβώς από πάνω, κατά το ψηφιακό μοντέλο εδάφους.":"Στα απότομα τμήματα της διαδρομής οι τρέχουσες συνθήκες δεν δίνουν ιδιαίτερη ένδειξη αστάθειας.")+" Η εκτίμηση για το βουνό είναι «"+pt(hi).toLowerCase()+"»."
+    :`Η μέγιστη επικινδυνότητα προκύπτει στα τμήματα όπου η διαδρομή περνά από απότομο έδαφος ή κάτω από αυτό, με έκθεση που επιβαρύνεται από τις συνθήκες της ημέρας (${hi.P.filter(p=>p.sc>0).map(p=>p.t.toLowerCase()).join(", ")||"γενική εκτίμηση βουνού"}${hi.lee.length?"· υπήνεμες εκθέσεις: "+hi.lee.join(", "):""}).`;
+  return `<div class="c"><div class="row" style="cursor:default"><div><div class="n">${tr.name.replace(/</g,"&lt;")}</div><div class="e">${f(L/1000,1)} χλμ. · ${f(z0)}–${f(z1)} m · ανάβαση ~${f(asc)} m · ${dl(d.date)}${sel>T0?" (πρόγνωση)":""}</div></div><span class="b" style="background:${sc4(R.mx)}">${R.mx<0?"Χωρίς χιόνι":RT[R.mx]+" επικινδυνότητα"}</span></div>
+  <p>${txt}</p>
+  <div class="g"><div><b>${f(R.steep)} %</b>της διαδρομής σε απότομο έδαφος (≥27° στο μοντέλο)</div><div><b>${f(R.above)} %</b>κάτω από απότομη πλαγιά</div></div>
+  ${R.crit.length?`<h3 style="margin-top:12px">Κρίσιμα τμήματα</h3>${R.crit.slice(0,6).map(c=>`<div class="p" style="border-color:${sc4(R.mx)}">${c}</div>`).join("")}`:""}
+  <h3 style="margin-top:12px">Κάτοψη</h3>${plan}<h3 style="margin-top:12px">Υψομετρικό προφίλ</h3>${prof}
+  <div class="lg">${[[-1,"χωρίς χιόνι"],[0,"μικρή"],[1,"μέτρια"],[2,"αυξημένη / μεγάλη"]].map(([s,l])=>`<span><i style="background:${sc4(s)}"></i>${l}</span>`).join("")}</div>
+  ${tr.gpx?`<div class="bar" style="margin-top:8px"><button class="btn" id="trdel">Διαγραφή της διαδρομής</button></div>`:""}</div>`;
+}
+function trailsView(i){
+  const T=trails(i),tr=T.list.find(t=>t.id===trSel);
+  return `<div class="c"><h3>Διαδρομές και μονοπάτια</h3><p class="e">Επιλέξτε διαδρομή για εκτίμηση επικινδυνότητας ανά τμήμα, βάσει της κλίσης και της έκθεσης του εδάφους και των συνθηκών της επιλεγμένης ημέρας.</p>
+  <div class="bar"><button class="btn" id="osm">${T.osm?"Νέα αναζήτηση μονοπατιών":"Εύρεση μονοπατιών (OpenStreetMap)"}</button><label class="btn" style="cursor:pointer">Εισαγωγή GPX<input type="file" id="gpx" accept=".gpx,application/gpx+xml,text/xml,application/xml" hidden></label></div>
+  ${trBusy?`<p class="e">${trBusy}</p>`:""}
+  ${T.list.map(t=>{const r=t.t?rate(i,t).mx:null;return `<div class="row" data-tr="${t.id.replace(/"/g,"&quot;")}" style="padding:9px 0;border-top:1px solid var(--line)"><div><div class="n" style="font-weight:${t.id===trSel?700:500}">${t.gpx?"📍 ":""}${t.name.replace(/</g,"&lt;")}</div><div class="e">${f(t.km,1)} χλμ.${t.gpx?" · δικό σας GPX":""}</div></div>${r==null?'<span class="e">ανάλυση ›</span>':`<span class="b" style="background:${sc4(r)}">${r<0?"Χωρίς χιόνι":RT[r]}</span>`}</div>`}).join("")}</div>
+  ${tr?trailDetail(i,tr):""}
+  <div class="c e">Η εκτίμηση συνδυάζει το έδαφος της διαδρομής με τις ενδείξεις της εφαρμογής για το βουνό και <b>δεν είναι αξιολόγηση της συγκεκριμένης πλαγιάς</b>. Το ψηφιακό μοντέλο εδάφους έχει ανάλυση περίπου 90 m, οπότε υποεκτιμά τις κλίσεις και δεν «βλέπει» λούκια, κορνίζες, βράχινες ζώνες και μικρές απότομες πλαγιές· γι' αυτό ως απότομο θεωρείται ήδη το έδαφος από 27°. Ελέγχεται η πλαγιά έως 300 m επάνω από το μονοπάτι, όχι ολόκληρη η λεκάνη από την οποία μπορεί να κατέβει χιονοστιβάδα. Τα μονοπάτια προέρχονται από το OpenStreetMap και ενδέχεται να είναι ελλιπή ή να μη συμπίπτουν με τη χειμερινή διαδρομή. Υψόμετρα: Open-Meteo (Copernicus DEM).</div>${WARN}`;
 }
 function mapView(lat,lon,z,mark){
   const lev=(mov==="wind"||mov==="temp")?mlev:"surface",prod=mov==="radar"?"radar":mov==="satellite"?"satellite":"ecmwf";
@@ -398,6 +498,7 @@ function mtnView(){
   if(mtab==="map")return mapView(m[1],m[2],10,true);
   if(mtab==="alt")return altView(i);
   if(mtab==="field")return fieldView(i);
+  if(mtab==="trails")return trailsView(i);
   if(mtab==="pack")return bandBar(i)+`<div class="c"><h3>Τομή χιονοστρώματος — ${dl(d.date)}${sel>T0?" (πρόγνωση)":""}</h3>${pit(a,days,d)}</div><div class="c"><h3>Εξέλιξη στρωμάτων ανά ημέρα</h3>${strat(days)}</div>`;
   if(mtab==="wx")return bandBar(i)+hourView(i)+`<div class="c"><h3>Καιρός ${win.length} ημερών</h3>${chart(win,a0)}</div><div class="c"><div class="tw"><table><tr><th>Ημέρα</th><th>Χιόνι cm</th><th>Βροχή mm</th><th>T ελάχ/μέγ</th><th>Άνεμος / ριπές</th><th>Υγρ. %</th><th>Νέφη %</th><th>Ισόθ. 0° m</th></tr>${win.map((x,k)=>`<tr class="${a0+k===sel?"sel":""}"><td>${dl(x.date)}${a0+k>T0?"*":""}</td><td>${f(x.snow)}</td><td>${f(x.rain)}</td><td>${f(x.tmin)} / ${f(x.tmax)}</td><td>${cmp(x.dir)} ${f(x.wind)} / ${f(x.gust)}</td><td>${f(x.rh)}</td><td>${f(x.cloud)}</td><td>${f(x.flmin)}–${f(x.flmax)}</td></tr>`).join("")}</table></div><div class="e">* πρόγνωση · άνεμος σε km/h</div></div>`;
   const pv=sel>0?analyze(days,sel-1):null,tr=trend(i),s7=sum(days.slice(Math.max(0,sel-6),sel+1).map(x=>x.snow)),e=fld()[m[0]],ns=e?e.c.filter(Boolean).length:0;
@@ -436,7 +537,7 @@ function csv(){
   const u=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
   a.href=u;a.download="kairos-vouna-"+DATA[0][T0].date+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5e3);
 }
-function route(){const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null;render();window.scrollTo(0,0)}
+function route(){trSel=null;trBusy="";const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null;render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&stamp&&Date.now()-stamp>36e5)load(false)});
 $("back").onclick=()=>{if(nav){nav=false;history.back()}else location.hash=""};
@@ -445,6 +546,9 @@ $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(cur==nu
 $("days").onclick=e=>{const b=e.target.closest("button");if(b){sel=+b.dataset.i;const x=$("days").scrollLeft;render();$("days").scrollLeft=x}};
 function saveFld(){const o=fld(),n=M[cur][0];o[n]={c:SIGNS.map((_,k)=>document.querySelector(`[data-sig="${k}"]`).checked),n:$("note").value,d:today()};ls.set("xioniN",o);$("fst").textContent="Αποθηκεύτηκε."}
 $("v").onclick=async e=>{const t=e.target;let h;
+  if(t.closest("#osm"))return loadOsm(cur);
+  if(t.closest("#trdel")){const o=gpxStore(),n=M[cur][0];o[n]=(o[n]||[]).filter(x=>x.id!==trSel);ls.set("xioniG",o);TR[cur].list=TR[cur].list.filter(x=>x.id!==trSel);trSel=null;return render()}
+  if(h=t.closest("[data-tr]"))return openTrail(cur,h.dataset.tr);
   if(t.closest("#csv"))return csv();if(t.closest("#re"))return load(true);
   if(t.closest("#clr")){const o=fld();delete o[M[cur][0]];ls.set("xioniN",o);return render()}
   if(t.closest("#share")){const x=shareTxt();try{if(navigator.share)await navigator.share({text:x});else{await navigator.clipboard.writeText(x);$("shst").textContent="Αντιγράφηκε στο πρόχειρο."}}catch(err){if(err.name!=="AbortError")$("shst").textContent="Η κοινοποίηση δεν ήταν δυνατή."}return}
@@ -453,7 +557,7 @@ $("v").onclick=async e=>{const t=e.target;let h;
   if(h=t.closest("[data-lev]")){mlev=h.dataset.lev;return render()}
   if(t.closest("a,label,input,textarea,select,summary"))return;
   if(h=t.closest("[data-m]")){nav=true;mtab="sum";location.hash="#m"+h.dataset.m}};
-$("v").onchange=e=>{if(e.target.id==="sort"){so=e.target.value;render()}else if(e.target.dataset.sig)saveFld()};
+$("v").onchange=e=>{if(e.target.id==="gpx"){if(e.target.files[0])readGpx(e.target.files[0],cur);return}if(e.target.id==="sort"){so=e.target.value;render()}else if(e.target.dataset.sig)saveFld()};
 $("v").oninput=e=>{if(e.target.id==="q"){q=e.target.value;$("rows").innerHTML=rowsHTML()}else if(e.target.id==="note")saveFld()};
 {const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null}
 load(false);
