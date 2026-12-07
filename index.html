@@ -308,7 +308,7 @@ async function openTrail(i,id){
 function rate(i,tr){
   const A=[analyze(ALL[0][i],sel),analyze(ALL[1][i],sel)];
   const S=tr.t.map(t=>{const a=A[t.z>=M[i][3]-250?0:1],n=cmp(t.asp),tc=t.sl>=27?2:(t.sl>=20||t.ab>=27)?1:0;
-    if(!a.pack||(M[i][3]-t.z>900&&a.tot<40))return -1;if(!tc)return 0;const sc=a.P.filter(p=>p.sc>0),lee=a.lee.includes(n),onlyW=sc.length>0&&sc.every(p=>p.t==="Πλάκες ανέμου");
+    if(!a.pack||(t.z<M[i][3]-500&&A[1].tot+(A[0].tot-A[1].tot)/500*(t.z-(M[i][3]-500))<5))return -1;if(!tc)return 0;const sc=a.P.filter(p=>p.sc>0),lee=a.lee.includes(n),onlyW=sc.length>0&&sc.every(p=>p.t==="Πλάκες ανέμου");
     return Math.max(0,Math.min(3,a.pr+(lee?1:0)-(onlyW&&!lee?1:0)-(tc===1?1:0)))});
   const mx=Math.max(...S),crit=[];
   if(mx>=1){let st=null;S.forEach((s,k)=>{if(s===mx&&st==null)st=k;if((s!==mx||k===S.length-1)&&st!=null){const en=s===mx?k:k-1,seg=tr.t.slice(st,en+1);
