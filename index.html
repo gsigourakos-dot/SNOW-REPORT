@@ -20,7 +20,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system
 #back,#fav{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:34px;height:34px;font-size:18px;line-height:1;flex:0 0 auto}
 h1{font-size:18px;margin:0}
 .sub{color:var(--mut);font-size:12px}
-#tabs{display:flex;gap:4px;overflow-x:auto;padding:6px 10px 0}
 #tabs button{flex:0 0 auto;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;padding:7px 10px;border-bottom:3px solid transparent}
 #tabs button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
 #days{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 4px}
@@ -56,16 +55,49 @@ textarea{width:100%;font:inherit;font-size:14px;padding:8px;border-radius:8px;bo
 .ck{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13.5px;border-bottom:1px solid var(--line)}
 .ck input{margin-top:3px;flex:0 0 auto;width:18px;height:18px}
 details{border-bottom:1px solid var(--line);padding:6px 0;font-size:13.5px}summary{font-weight:600;cursor:pointer}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+#nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:11px;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#nav button span{font-size:20px;line-height:1.1}
+#nav button.on{color:var(--acc);font-weight:700}
+.c{border-radius:16px}
+.hero{border-radius:18px;padding:16px;color:#fff;background-image:linear-gradient(135deg,rgba(255,255,255,.14),rgba(0,0,0,.18))}
+.hero .big{font-size:30px;font-weight:800;line-height:1.15}
+.hero .rs{background:rgba(255,255,255,.88);border-radius:50%;flex:0 0 auto;width:96px;height:96px;display:grid;place-items:center}
+.hero .rs svg{width:92px;height:92px}
+.chip{display:inline-block;background:rgba(255,255,255,.24);border-radius:999px;padding:3px 10px;font-size:12.5px;margin:8px 6px 0 0}
+.t4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t4>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.t4 small{color:var(--mut);font-size:12px;display:block}
+.t4 b{font-size:24px;display:block;line-height:1.2}
+.hs{display:flex;gap:4px;overflow-x:auto}
+.hs>div{flex:0 0 auto;min-width:54px;text-align:center;font-size:13px;padding:6px 4px;border-radius:12px}
+.hs>div.now{background:var(--bg);outline:1px solid var(--line)}
+.hs .ic{font-size:21px;line-height:1.5}
+details.c{border:1px solid var(--line);padding:12px}
+details.c>summary{list-style:none;display:flex;align-items:center;gap:6px;font-weight:600}
+details.c>summary::-webkit-details-marker{display:none}
+details.c>summary::after{content:"⌄";color:var(--mut);font-size:18px;margin-left:auto}
+details.c>summary>.e+*,details.c>summary:has(.e)::after{margin-left:0}
+details.c[open]>summary{margin-bottom:10px}
+details.c[open]>summary::after{content:"⌃"}
+details.c .c{border:0;padding:0;margin-top:10px}
+details.pb{border-bottom:0;padding:7px 10px;margin:6px 0;background:var(--bg);border-radius:0 10px 10px 0}
+.sec{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:8px 2px 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.lr{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;cursor:pointer;padding:11px 12px}
+.lr .tot{text-align:right;font-size:22px;font-weight:800;line-height:1;min-width:50px}
+.lr .tot small{display:block;font-size:10px;font-weight:400;color:var(--mut);margin-top:2px}
 iframe{width:100%;height:68vh;border:0;border-radius:12px;display:block}
 </style>
 </head>
 <body>
 <div id="top">
 <div class="hd"><button id="back" hidden aria-label="Πίσω στα βουνά">‹</button><div><h1 id="ttl">Χιόνι Ελλάδας</h1><div class="sub" id="st">Φόρτωση δεδομένων…</div></div><button id="fav" hidden aria-label="Αγαπημένο βουνό">☆</button></div>
-<div id="tabs"></div>
 </div>
 <div id="days" style="display:none"></div>
 <div id="v"></div>
+<nav id="nav"></nav>
 <script>
 //LOGIC-START
 const M=[["Όλυμπος",40.085,22.358,2700],["Καϊμακτσαλάν (Βόρας)",40.93,21.79,2400],["Φαλακρό",41.3,24.08,2100],["Γράμος",40.348,20.78,2400],["Σμόλικας",40.089,20.925,2500],["Βασιλίτσα",40.04,21.08,2100],["Τύμφη (Γκαμήλα)",39.982,20.812,2400],["Λάκμος (Περιστέρι)",39.68,21.13,2200],["Τζουμέρκα (Κακαρδίτσα)",39.47,21.2,2300],["Άγραφα (Καράβα)",39.32,21.62,2100],["Τυμφρηστός (Βελούχι)",38.94,21.82,2200],["Οίτη",38.82,22.28,2000],["Βαρδούσια",38.69,22.13,2400],["Γκιώνα",38.638,22.253,2400],["Παρνασσός",38.535,22.62,2300],["Ερύμανθος",37.97,21.83,2100],["Χελμός (Αροάνια)",37.975,22.2,2250],["Ζήρεια (Κυλλήνη)",37.94,22.4,2250],["Ταΰγετος",36.953,22.35,2300],["Λευκά Όρη",35.297,24.034,2300],["Ψηλορείτης",35.226,24.77,2350],["Δίκτη",35.12,25.48,2100],["Βαρνούντας",40.82,21.22,2200],["Βέρμιο",40.47,21.98,2000],["Πιέρια",40.25,22.13,2100],["Παγγαίο",40.92,24.08,1900],["Νεμέρτσικα",40.12,20.43,2100],["Όσσα (Κίσσαβος)",39.8,22.69,1900],["Παναιτωλικό",38.7,21.62,1900],["Δίρφυς",38.62,23.85,1700],["Πάρνηθα",38.17,23.72,1400],["Παναχαϊκό",38.2,21.87,1900],["Μαίναλο",37.65,22.27,1900],["Πάρνωνας",37.28,22.6,1900]];
@@ -152,8 +184,9 @@ const FILL={old:"#9fb3c8",dry:"#e9f2fb",powder:"#ffffff",moist:"#c9dcee",slab:"#
 const LS={old:"Παλαιό χιόνι",dry:"Ξηρό νέο χιόνι",powder:"Πούδρα",moist:"Υγρό, πυκνό",slab:"Πλάκα ανέμου",wet:"Βρεγμένο χιόνι",crust:"Κρούστα"};
 const HV={powder:1,dry:2,moist:2.5,wet:2,slab:3.5,old:3.5,crust:4.5},HN={powder:"F",dry:"4F",moist:"4F–1F",wet:"4F",slab:"1F–P",old:"1F–P",crust:"P–K"};
 const WD=["Κυ","Δε","Τρ","Τε","Πε","Πα","Σα"],MO=["Ιαν","Φεβ","Μαρ","Απρ","Μαϊ","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"];
-const HT=[["list","Βουνά"],["map","Χάρτης"],["rep","Αναφορά"],["data","Αρχείο & πηγές"]];
-const MT=[["sum","Σύνοψη"],["pack","Χιονόστρωμα"],["wx","Καιρός"],["alt","Υψόμετρα"],["trails","Διαδρομές"],["field","Πεδίο"],["map","Χάρτης"]];
+const HT=[["list","Βουνά","🏔️"],["map","Χάρτης","🗺️"],["rep","Αναφορά","📋"],["data","Περισσότερα","⋯"]];
+const MT=[["sum","Επισκόπηση","🏔️"],["pack","Χιονόστρωμα","❄️"],["trails","Διαδρομές","🥾"]];
+let openS=new Set();
 const OV=[["radar","Ραντάρ"],["satellite","Δορυφόρος"],["rain","Βροχή/χιόνι"],["snowAccu","Νέο χιόνι"],["snowcover","Ύψος χιονιού"],["wind","Άνεμος"],["gust","Ριπές"],["temp","Θερμοκρασία"],["clouds","Νέφη"]];
 const LEV=[["surface","Επιφάνεια"],["850h","1500 m"],["800h","2000 m"],["700h","3000 m"]];
 const PL=[925,850,800,750,700,650];
@@ -175,7 +208,7 @@ function build(){
   DATA=ALL[band];const f0=FC[0][0];
   T0=DATA[0].findIndex(d=>d.date===today());if(T0<0)T0=DATA[0].findIndex(d=>d.date===f0[Math.min(PAST,f0.length-1)].date);
   sel=selDate?DATA[0].findIndex(d=>d.date===selDate):T0;if(sel<0)sel=T0;
-  const tab=cur==null?htab:mtab;if(!((tab==="map"||tab==="field")&&$("v").firstChild))render();
+  if(!($("v").firstChild&&($("v").querySelector("iframe")||/TEXTAREA|INPUT/.test((document.activeElement||{}).tagName||""))))render();
 }
 const MMS="ecmwf_ifs025,icon_seamless,gfs_seamless,meteofrance_seamless,ukmo_seamless";
 async function mmPrecip(a,qs){
@@ -213,7 +246,7 @@ async function loadAlt(i){
   if(ALT[i])return;ALT[i]="…";
   try{const m=M[i],a=await getJ("https://api.open-meteo.com/v1/forecast?latitude="+m[1]+"&longitude="+m[2]+"&hourly="+PL.map(p=>"temperature_"+p+"hPa,geopotential_height_"+p+"hPa")+"&past_days="+PAST+"&forecast_days="+FUT+"&timezone=Europe%2FAthens");
     ALT[i]=a[0].hourly}catch(e){ALT[i]={err:e.message}}
-  if(cur===i&&mtab==="alt")render();
+  if(cur===i&&mtab==="sum"&&openS.has("alt"))render();
 }
 function tAt(h,k,z){
   const pts=PL.map(p=>[h["geopotential_height_"+p+"hPa"][k],h["temperature_"+p+"hPa"][k]]).filter(x=>x[0]!=null&&x[1]!=null).sort((a,b)=>a[0]-b[0]);
@@ -240,22 +273,27 @@ async function loadHr(i){
   if(HR[i])return;HR[i]="…";
   try{const m=M[i],a=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${m[1]}&longitude=${m[2]}&elevation=${m[3]}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,relative_humidity_2m&past_days=${PAST}&forecast_days=${FUT}&timezone=Europe%2FAthens`);await mmPrecip(a,`latitude=${m[1]}&longitude=${m[2]}&elevation=${m[3]}`);HR[i]=a[0].hourly}
   catch(e){HR[i]={err:e.message}}
-  if(cur===i&&mtab==="wx")render();
+  if(cur===i&&mtab==="sum")render();
 }
-function hourView(i){
-  const h=HR[i],date=DATA[i][sel].date,dT=-BANDS[band][0]*.0065,hd=`<h3>Καιρός ανά ώρα — ${dl(date)} · ~${elev(i)} m</h3>`;
-  if(!h||h==="…"){loadHr(i);return `<div class="c">${hd}<div class="e">Φόρτωση ωριαίων δεδομένων…</div></div>`}
-  if(h.err)return `<div class="c">${hd}<div class="e">Δεν φορτώθηκαν τα ωριαία δεδομένα (${h.err}).</div></div>`;
+const wxIcon=(sn,rn,c,night)=>sn>=.1&&rn>=.1?"🌨️":sn>=.1?"❄️":rn>=.1?"🌧️":c==null?"·":c<25?(night?"🌙":"☀️"):c<70?"⛅":"☁️";
+function hourData(i){
+  const h=HR[i],date=DATA[i][sel].date,dT=-BANDS[band][0]*.0065;
+  if(!h||h==="…"){loadHr(i);return "Φόρτωση ωριαίων δεδομένων…"}
+  if(h.err)return "Δεν φορτώθηκαν τα ωριαία δεδομένα ("+h.err+").";
   const ix=[];h.time.forEach((t,k)=>{if(t.slice(0,10)===date)ix.push(k)});
-  if(!ix.length)return `<div class="c">${hd}<div class="e">Δεν υπάρχουν ωριαία δεδομένα για την ημέρα αυτή.</div></div>`;
+  if(!ix.length)return "Δεν υπάρχουν ωριαία δεδομένα για την ημέρα αυτή.";
   const g=(n,k)=>h[n]?h[n][k]:null,now=new Date().toLocaleString("sv",{timeZone:"Europe/Athens"}).replace(" ","T").slice(0,13);
   const fr=t=>t<=.5?1:t>=2?0:(2-t)/1.5,ra=t=>t<=-10?1.4:t<=-5?1.2:t<=-2?1:.8;
-  let ts=0,trn=0;
-  const rows=ix.map(k=>{const t0=g("temperature_2m",k),t=t0==null?null:t0+dT,p=g("precipitation",k)||0,w=g("wind_speed_10m",k),c=g("cloud_cover",k),hh=+h.time[k].slice(11,13);
-    if(t==null)return "";const sn=p*fr(t)*ra(t),rn=p*(1-fr(t));ts+=sn;trn+=rn;
-    const sym=sn>=.1&&rn>=.1?"🌨️":sn>=.1?"❄️":rn>=.1?"🌧️":c==null?"":c<25?(hh<7||hh>17?"🌙":"☀️"):c<70?"⛅":"☁️";
-    return `<tr class="${h.time[k].slice(0,13)===now?"sel":""}"><td>${h.time[k].slice(11,16)}</td><td style="text-align:center">${sym}</td><td class="${t>0?"warm":"cold"}">${Math.round(t)||0}°</td><td>${Math.round(wch(t,w))||0}°</td><td>${sn>=.1?f(sn,1)+" cm":""}${sn>=.1&&rn>=.1?" + ":""}${rn>=.1?f(rn,1)+" mm":""}${sn<.1&&rn<.1?"–":""}</td><td>${cmp(g("wind_direction_10m",k))} ${f(w)} / ${f(g("wind_gusts_10m",k))}</td><td>${f(c)}</td><td>${f(g("relative_humidity_2m",k))}</td></tr>`}).join("");
-  return `<div class="c">${hd}<div class="tw"><table><tr><th>Ώρα</th><th></th><th>T</th><th>Αίσθ.</th><th>Χιόνι / βροχή</th><th>Άνεμος / ριπές</th><th>Νέφη %</th><th>Υγρ. %</th></tr>${rows}</table></div><div class="e" style="margin-top:6px">Σύνολο ημέρας: χιόνι ${f(ts,1)} cm, βροχή ${f(trn,1)} mm · άνεμος σε km/h · τονισμένη η τρέχουσα ώρα.${sel<T0?" Για παρελθούσες ημέρες εμφανίζονται οι τιμές του μοντέλου, όχι μετρήσεις.":""}</div></div>`;
+  return ix.map(k=>{const t0=g("temperature_2m",k);if(t0==null)return null;const t=t0+dT,p=g("precipitation",k)||0,w=g("wind_speed_10m",k),c=g("cloud_cover",k),hh=+h.time[k].slice(11,13),sn=p*fr(t)*ra(t),rn=p*(1-fr(t));
+    return {hh,t,wc:wch(t,w),sn,rn,w,gu:g("wind_gusts_10m",k),dir:g("wind_direction_10m",k),c,rh:g("relative_humidity_2m",k),sym:wxIcon(sn,rn,c,hh<7||hh>17),now:h.time[k].slice(0,13)===now}}).filter(Boolean);
+}
+function hourStrip(i){
+  const R=hourData(i);if(typeof R==="string")return `<div class="e">${R}</div>`;
+  return `<div class="hs" data-now="1">${R.map(r=>`<div class="${r.now?"now":""}"><div class="e">${String(r.hh).padStart(2,"0")}</div><div class="ic">${r.sym}</div><b>${Math.round(r.t)||0}°</b><div class="e">${r.sn>=.1?f(r.sn,1)+" cm":r.rn>=.1?f(r.rn,1)+" mm":"&nbsp;"}</div><div class="e">${f(r.w)}<span style="opacity:.6"> km/h</span></div></div>`).join("")}</div>`;
+}
+function hourView(i){
+  const R=hourData(i);if(typeof R==="string")return `<div class="e">${R}</div>`;
+  return `<div class="tw"><table><tr><th>Ώρα</th><th></th><th>T</th><th>Αίσθ.</th><th>Χιόνι / βροχή</th><th>Άνεμος / ριπές</th><th>Νέφη %</th><th>Υγρ. %</th></tr>${R.map(r=>`<tr class="${r.now?"sel":""}"><td>${String(r.hh).padStart(2,"0")}:00</td><td style="text-align:center">${r.sym}</td><td class="${r.t>0?"warm":"cold"}">${Math.round(r.t)||0}°</td><td>${Math.round(r.wc)||0}°</td><td>${r.sn>=.1?f(r.sn,1)+" cm":""}${r.sn>=.1&&r.rn>=.1?" + ":""}${r.rn>=.1?f(r.rn,1)+" mm":""}${r.sn<.1&&r.rn<.1?"–":""}</td><td>${cmp(r.dir)} ${f(r.w)} / ${f(r.gu)}</td><td>${f(r.c)}</td><td>${f(r.rh)}</td></tr>`).join("")}</table></div>`;
 }
 let TR={},trSel=null,trBusy="";
 const hav=(a,b)=>{const p=Math.PI/180,x=(b[1]-a[1])*p*Math.cos((a[0]+b[0])*p/2),y=(b[0]-a[0])*p;return 6371000*Math.hypot(x,y)};
@@ -355,7 +393,7 @@ function trailsView(i){
   ${trBusy?`<p class="e">${trBusy}</p>`:""}
   ${T.list.map(t=>{const r=t.t?rate(i,t).mx:null;return `<div class="row" data-tr="${t.id.replace(/"/g,"&quot;")}" style="padding:9px 0;border-top:1px solid var(--line)"><div><div class="n" style="font-weight:${t.id===trSel?700:500}">${t.gpx?"📍 ":""}${t.name.replace(/</g,"&lt;")}</div><div class="e">${f(t.km,1)} χλμ.${t.gpx?" · δικό σας GPX":""}</div></div>${r==null?'<span class="e">ανάλυση ›</span>':`<span class="b" style="background:${sc4(r)}">${r<0?"Χωρίς χιόνι":RT[r]}</span>`}</div>`}).join("")}</div>
   ${tr?trailDetail(i,tr):""}
-  <div class="c e">Η εκτίμηση συνδυάζει το έδαφος της διαδρομής με τις ενδείξεις της εφαρμογής για το βουνό και <b>δεν είναι αξιολόγηση της συγκεκριμένης πλαγιάς</b>. Το ψηφιακό μοντέλο εδάφους έχει ανάλυση περίπου 90 m, οπότε υποεκτιμά τις κλίσεις και δεν «βλέπει» λούκια, κορνίζες, βράχινες ζώνες και μικρές απότομες πλαγιές· γι' αυτό ως απότομο θεωρείται ήδη το έδαφος από 27°. Ελέγχεται η πλαγιά έως 300 m επάνω από το μονοπάτι, όχι ολόκληρη η λεκάνη από την οποία μπορεί να κατέβει χιονοστιβάδα. Τα μονοπάτια προέρχονται από το OpenStreetMap και ενδέχεται να είναι ελλιπή ή να μη συμπίπτουν με τη χειμερινή διαδρομή. Υψόμετρα: Open-Meteo (Copernicus DEM).</div>${WARN}`;
+  <details class="c"><summary>Περιορισμοί της εκτίμησης</summary><p class="e">Η εκτίμηση συνδυάζει το έδαφος της διαδρομής με τις ενδείξεις της εφαρμογής για το βουνό και <b>δεν είναι αξιολόγηση της συγκεκριμένης πλαγιάς</b>. Το ψηφιακό μοντέλο εδάφους έχει ανάλυση περίπου 90 m, οπότε υποεκτιμά τις κλίσεις και δεν «βλέπει» λούκια, κορνίζες, βράχινες ζώνες και μικρές απότομες πλαγιές· γι' αυτό ως απότομο θεωρείται ήδη το έδαφος από 27°. Ελέγχεται η πλαγιά έως 300 m επάνω από το μονοπάτι, όχι ολόκληρη η λεκάνη από την οποία μπορεί να κατέβει χιονοστιβάδα. Τα μονοπάτια προέρχονται από το OpenStreetMap και ενδέχεται να είναι ελλιπή ή να μη συμπίπτουν με τη χειμερινή διαδρομή. Υψόμετρα: Open-Meteo (Copernicus DEM).</p></details>${WARN}`;
 }
 function mapView(lat,lon,z,mark){
   const lev=(mov==="wind"||mov==="temp")?mlev:"surface",prod=mov==="radar"?"radar":mov==="satellite"?"satellite":"ecmwf";
@@ -402,7 +440,7 @@ function pit(a,days,d){
   const wk=a.L.filter(l=>l.weak);
   return s+(wk.length?wk.map(l=>`<div class="p" style="border-color:#e02020"><b>Αδύναμη διεπιφάνεια:</b> ${l.weak}.</div>`).join(""):"")+
   `<div class="lg">${Object.keys(FILL).map(k=>`<span><i style="background:${FILL[k]}"></i>${LS[k]}</span>`).join("")}</div>
-  <div class="e" style="margin-top:6px">Εκτιμώμενη τομή όπως θα φαινόταν στο τοίχωμα ενός λάκκου χιονιού: δεξιά τα στρώματα με πάχος, είδος και ημερομηνία απόθεσης, αριστερά η εκτιμώμενη σκληρότητα χεριού (F γροθιά, 4F τέσσερα δάχτυλα, 1F ένα δάχτυλο, P μολύβι, K μαχαίρι), και οι αριθμοί στο τοίχωμα το ύψος από το έδαφος σε cm. Τα λεπτά στρώματα σχεδιάζονται με ελάχιστο ύψος για να διαβάζονται. Πρόκειται για υπολογισμό από καιρικά δεδομένα και όχι για μέτρηση.</div>`;
+  <details><summary>Πώς διαβάζεται η τομή</summary><p class="e">Εκτιμώμενη τομή όπως θα φαινόταν στο τοίχωμα ενός λάκκου χιονιού: δεξιά τα στρώματα με πάχος, είδος και ημερομηνία απόθεσης, αριστερά η εκτιμώμενη σκληρότητα χεριού (F γροθιά, 4F τέσσερα δάχτυλα, 1F ένα δάχτυλο, P μολύβι, K μαχαίρι), και οι αριθμοί στο τοίχωμα το ύψος από το έδαφος σε cm. Τα λεπτά στρώματα σχεδιάζονται με ελάχιστο ύψος για να διαβάζονται. Πρόκειται για υπολογισμό από καιρικά δεδομένα και όχι για μέτρηση.</p></details>`;
 }
 function strat(days){
   const prof=days.map((d,i)=>analyze(days,i).L.slice().reverse());
@@ -429,7 +467,7 @@ const CRIT=`<h3>Κριτήρια της εκτίμησης</h3><ul>
 <li><b>Αδύναμα στρώματα.</b> Θαμμένη επιφανειακή πάχνη ή ψυχρό χιόνι επάνω σε κρούστα μπορούν να παραμείνουν ενεργά επί εβδομάδες έως μήνες.</li>
 <li><b>Έδαφος.</b> Οι περισσότερες χιονοστιβάδες πλάκας αποκολλώνται σε κλίσεις 30–45°, και οι περισσότερες συμβαίνουν κατά τη διάρκεια ή αμέσως μετά από κακοκαιρία.</li></ul>
 <p class="e">Η «πιθανότητα» είναι ποιοτική βαθμίδα που προκύπτει από το άθροισμα των ανωτέρω παραγόντων και όχι στατιστικό ποσοστό ούτε βαθμός της ευρωπαϊκής κλίμακας κινδύνου. Πηγές: <a href="https://www.avalanches.org/standards/avalanche-problems/">EAWS – Avalanche Problems</a>, <a href="https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/about-the-avalanche-bulletin/danger-levels/">SLF – Danger levels</a>, <a href="https://www.varsom.no/en/avalanches/about-avalanches/avalanche-problems/new-snow-slab-avalanches/">Varsom – New snow</a>, <a href="https://avalanche.ca/glossary/terms/wind-transport">Avalanche Canada – Wind transport</a>, <a href="https://avalanche.ca/glossary/terms/slope-angle">Slope angle</a>, <a href="https://avalanche.state.co.us/wind-slab">CAIC – Wind slab</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/signs-of-instability-red-flags/rapid-warming/rain-on-snow/">Avalanche.org – Rain on snow</a>.</p>`;
-const WARN=`<div class="c e" style="border-color:var(--l2)">Οι ενδείξεις προκύπτουν αυτόματα από αριθμητικά μοντέλα καιρού και <b>δεν αποτελούν δελτίο χιονοστιβάδων</b>· δεν υποκαθιστούν την επιτόπια αξιολόγηση του χιονοστρώματος, τα τεστ σταθερότητας και την κρίση του ορειβάτη.</div>`;
+const WARN=`<div class="e" style="text-align:center;padding:4px 8px">Εκτίμηση από μοντέλα καιρού, <b>όχι δελτίο χιονοστιβάδων</b>· δεν υποκαθιστά την επιτόπια αξιολόγηση.</div>`;
 const why=a=>a.P.filter(p=>p.sc>0).map(p=>`<b>${p.t}:</b> ${p.x}`).join(" ")||`Δεν σημειώθηκε αξιόλογη χιονόπτωση επί ${a.dry} ${a.dry===1?"ημέρα":"ημέρες"}, ο άνεμος δεν μετέφερε πρόσφατο χαλαρό χιόνι και δεν καταγράφεται βροχή ή έντονη τήξη, ώστε το χιονόστρωμα εκτιμάται ότι έχει σταθεροποιηθεί.${a.P.length?" "+a.P[0].x:""}`;
 const pc=a=>LC[!a.pack?0:a.pr===0?1:a.pr===1?2:3],pt=a=>a.pack?PR[a.pr]+" πιθανότητα":"Χωρίς αξιόλογο χιόνι";
 const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
@@ -453,11 +491,11 @@ function overview(rows){
 function report(rows){
   const d=DATA[0][sel],pk2=rows.filter(r=>r.a.pack).sort((x,y)=>y.a.score-x.a.score||y.a.s72-x.a.s72),no=rows.filter(r=>!r.a.pack);
   const cnt=[0,1,2,3].map(k=>pk2.filter(r=>r.a.pr===k).length);
-  let s=`<div class="c"><h3>Επισκόπηση χώρας — ${dl(d.date)}${sel>T0?" (πρόγνωση)":""}</h3>${overview(rows)}</div>${bandBar(null)}<div class="c"><h3>Πιθανότητα χιονοστιβάδων με αιτιολόγηση</h3>`;
-  s+=`<p>Από τους ${M.length} ορεινούς όγκους, το μοντέλο δείχνει αξιόλογο χιονόστρωμα σε ${pk2.length}. Η πιθανότητα αποκόλλησης σε απότομες πλαγιές (άνω των 30°) εκτιμάται ως μεγάλη σε ${cnt[3]}, αυξημένη σε ${cnt[2]}, μέτρια σε ${cnt[1]} και μικρή σε ${cnt[0]} από αυτούς.</p>`;
-  pk2.forEach(({m,i,a})=>{s+=`<div class="p" data-m="${i}" style="border-color:${pc(a)};cursor:pointer"><b>${m[0]} — ${PR[a.pr]} πιθανότητα.</b> ${why(a)}</div>`});
-  if(no.length)s+=`<p class="e">Χωρίς αξιόλογο χιονόστρωμα κατά το μοντέλο: ${no.map(r=>r.m[0]).join(", ")}.</p>`;
-  s+=`</div><div class="c"><h3>Συγκριτικός πίνακας</h3><div class="tw"><table><tr><th>Βουνό</th><th>Νέο 72ω</th><th>Σύνολο</th><th>T ελάχ/μέγ</th><th>Άνεμος</th><th>Πιθαν.</th></tr>${rows.slice().sort((x,y)=>y.a.tot-x.a.tot).map(({m,i,a})=>{const x=DATA[i][sel];return `<tr data-m="${i}" style="cursor:pointer"><td>${m[0].replace(/ \(.*/,"")}</td><td>${f(a.s72)}</td><td>${f(a.tot)}</td><td>${f(x.tmin)} / ${f(x.tmax)}</td><td>${cmp(x.dir)} ${f(x.wind)}</td><td style="color:${pc(a)};font-weight:600">${a.pack?PR[a.pr]:"—"}</td></tr>`}).join("")}</table></div><div class="e">Χιόνι σε cm, άνεμος σε km/h.</div></div>`;
+  let s=`<div class="c"><h3>${dl(d.date)}${sel>T0?" · πρόγνωση":""}</h3>${overview(rows)}</div>
+  <div class="t4"><div><small>Αυξημένη / μεγάλη</small><b style="color:var(--l3)">${cnt[2]+cnt[3]}</b><small>βουνά</small></div><div><small>Μέτρια</small><b style="color:var(--l2)">${cnt[1]}</b><small>βουνά</small></div><div><small>Μικρή</small><b style="color:var(--l1)">${cnt[0]}</b><small>βουνά</small></div><div><small>Χωρίς χιόνι</small><b style="color:var(--l0)">${no.length}</b><small>βουνά</small></div></div>${bandBar(null)}
+  <div class="sec">Αιτιολόγηση ανά βουνό</div>`;
+  pk2.forEach(({m,i,a})=>{s+=`<details class="c"><summary><span><span class="dot" style="background:${pc(a)}"></span>${m[0]}</span><span class="e" style="margin-left:auto;margin-right:8px">${PR[a.pr]}</span></summary><p>${why(a)}</p><button class="btn" data-m="${i}">Άνοιγμα βουνού</button></details>`});
+  s+=`<details class="c"><summary>Συγκριτικός πίνακας</summary><div class="tw"><table><tr><th>Βουνό</th><th>Νέο 72ω</th><th>Σύνολο</th><th>T ελάχ/μέγ</th><th>Άνεμος</th><th>Πιθαν.</th></tr>${rows.slice().sort((x,y)=>y.a.tot-x.a.tot).map(({m,i,a})=>{const x=DATA[i][sel];return `<tr data-m="${i}" style="cursor:pointer"><td>${m[0].replace(/ \(.*/,"")}</td><td>${f(a.s72)}</td><td>${f(a.tot)}</td><td>${f(x.tmin)} / ${f(x.tmax)}</td><td>${cmp(x.dir)} ${f(x.wind)}</td><td style="color:${pc(a)};font-weight:600">${a.pack?PR[a.pr]:"—"}</td></tr>`}).join("")}</table></div><div class="e">Χιόνι σε cm, άνεμος σε km/h.</div></details>`;
   return s+WARN;
 }
 function drawDays(){
@@ -466,21 +504,28 @@ function drawDays(){
   if(!dscr){dscr=true;const on=document.querySelector("#days .on");if(on)$("days").scrollLeft=on.offsetLeft-$("days").clientWidth/2+on.clientWidth/2}
 }
 const allRows=()=>M.map((m,i)=>({m,i,a:analyze(DATA[i],sel)}));
+function spark(i){
+  const D=DATA[i],a=Math.max(0,T0-3),w=D.slice(a,T0+7),mx=Math.max(10,...w.map(d=>d.snow||0)),bw=6;
+  return `<svg width="${w.length*bw}" height="28" viewBox="0 0 ${w.length*bw} 28" aria-hidden="true">${w.map((d,k)=>{const h=Math.max(1,(d.snow||0)/mx*24);return `<rect x="${k*bw+1}" y="${26-h}" width="${bw-2}" height="${h}" rx="1" fill="${a+k===T0?"var(--ink)":"var(--acc)"}" opacity="${a+k>T0?.5:a+k===T0?1:.9}"/>`}).join("")}<line x1="0" x2="${w.length*bw}" y1="27" y2="27" stroke="var(--line)"/></svg>`;
+}
 function rowsHTML(){
   let rows=allRows();const qq=nrm(q);if(qq)rows=rows.filter(r=>nrm(r.m[0]).includes(qq));
   const c=so==="geo"?(x,y)=>y.m[1]-x.m[1]:so==="abc"?(x,y)=>x.m[0].localeCompare(y.m[0],"el"):so==="s72"?(x,y)=>y.a.s72-x.a.s72:so==="tot"?(x,y)=>y.a.tot-x.a.tot:(x,y)=>y.a.lvl-x.a.lvl||y.a.score-x.a.score||y.a.s72-x.a.s72;
-  rows.sort((x,y)=>(FAV.has(y.m[0])-FAV.has(x.m[0]))||c(x,y));
-  return rows.map(({m,i,a})=>{const d=DATA[i][sel],t=trend(i).s;return `<div class="c row" data-m="${i}"><div><div class="n">${FAV.has(m[0])?"★ ":""}${m[0]}</div><div class="e">${elev(i)} m · χιόνι ~${f(a.tot)} cm · νέο ${f(d.snow)} / ${f(a.s72)} cm · ${f(d.tmin)} / ${f(d.tmax)} °C · ${cmp(d.dir)} ${f(d.wind)} km/h</div></div><span class="b" style="background:${pc(a)}">${a.pack?PR[a.pr]+(t?" "+t:""):"—"}</span><span style="color:var(--mut);font-size:20px">›</span></div>`}).join("")||'<div class="e">Κανένα βουνό δεν ταιριάζει με την αναζήτηση.</div>';
+  rows.sort(c);
+  const row=({m,i,a})=>{const d=DATA[i][sel],t=trend(i).s;return `<div class="c lr" data-m="${i}"><div><div class="n">${m[0]}</div><div class="e"><span class="dot" style="background:${pc(a)}"></span>${a.pack?PR[a.pr]+(t?" "+t:""):"Χωρίς χιόνι"} · ${f(d.tmin)}° / ${f(d.tmax)}°</div></div>${spark(i)}<div class="tot">${f(a.tot)}<small>cm χιόνι</small></div></div>`};
+  const fav=rows.filter(r=>FAV.has(r.m[0])),rest=rows.filter(r=>!FAV.has(r.m[0]));
+  if(!rows.length)return '<div class="e">Κανένα βουνό δεν ταιριάζει με την αναζήτηση.</div>';
+  return (fav.length?`<div class="sec">★ Αγαπημένα</div>${fav.map(row).join("")}<div class="sec">Όλα τα βουνά</div>`:"")+rest.map(row).join("");
 }
 const GLOSS=[["Πλάκα ανέμου","Συνεκτικό στρώμα χιονιού που έχει μεταφέρει και συμπιέσει ο άνεμος, συνήθως στις υπήνεμες πλαγιές· αποκολλάται ως ενιαία πλάκα όταν από κάτω υπάρχει αδύναμο στρώμα."],["Υπήνεμη πλαγιά","Η πλευρά του βουνού που βρίσκεται προστατευμένη από τον άνεμο, όπου εναποτίθεται το χιόνι που αυτός μεταφέρει."],["Επιφανειακή πάχνη","Κρύσταλλοι που σχηματίζονται στην επιφάνεια του χιονιού σε ψυχρές, ξάστερες και ήρεμες νύχτες· όταν θαφτεί από νέο χιόνι γίνεται επίμονο αδύναμο στρώμα."],["Κρούστα τήξης–πήξης","Σκληρό, παγωμένο στρώμα που προκύπτει όταν το χιόνι βραχεί ή λιώσει και κατόπιν παγώσει· το ψυχρό νέο χιόνι συχνά δεν συγκολλάται καλά επάνω της."],["Επίμονο αδύναμο στρώμα","Στρώμα με ασθενή συνοχή (πάχνη, γωνιώδεις κρύσταλλοι) που μπορεί να παραμείνει επικίνδυνο επί εβδομάδες ή μήνες."],["Ισόθερμη 0 °C","Το υψόμετρο στο οποίο η θερμοκρασία της ατμόσφαιρας είναι μηδέν· πάνω από αυτό ο υετός πέφτει κατά κανόνα ως χιόνι."],["Σκληρότητα χεριού","Κλίμακα πεδίου: F γροθιά, 4F τέσσερα δάχτυλα, 1F ένα δάχτυλο, P μολύβι, K μαχαίρι· δείχνει τι μπορεί να εισχωρήσει στο στρώμα με μέτρια πίεση."],["Αίσθηση ψύχους","Η θερμοκρασία που αισθάνεται το εκτεθειμένο δέρμα λόγω του ανέμου (wind chill)."]];
 function homeView(){
   if(htab==="map")return mapView(38.7,23.0,6,false);
   if(htab==="rep")return report(allRows());
-  if(htab==="data")return `<div class="c"><h3>Αρχείο καιρικών συνθηκών</h3><p>Ημερήσια στοιχεία των τελευταίων 4 μηνών για κάθε βουνό (χιονόπτωση, βροχή, θερμοκρασίες, άνεμος, υγρασία, νεφοκάλυψη, ύψος χιονιού, εκτίμηση πιθανότητας), σε αρχείο CSV που ανοίγει στο Excel, για το επιλεγμένο υψόμετρο.</p>${bandBar(null)}<div class="bar" style="margin-top:8px"><button class="btn" id="csv" ${ARC?"":"disabled"}>Λήψη αρχείου 4 μηνών (CSV)</button><button class="btn" id="re">Ανανέωση δεδομένων</button></div><p class="e">${ast}</p></div>
-  <div class="c"><h3>Γλωσσάρι</h3>${GLOSS.map(([t,x])=>`<details><summary>${t}</summary><p>${x}</p></details>`).join("")}</div>
-  <div class="c">${CRIT}</div>
-  <div class="c e">Πηγή δεδομένων: Open-Meteo (ωριαία δεδομένα μοντέλων· ιστορικό 4 μηνών από το αρχείο επανανάλυσης, τελευταίες 10 ημέρες και πρόγνωση από τα επιχειρησιακά μοντέλα· θερμοκρασία ανηγμένη στο υψόμετρο της κορυφής, και για τη χαμηλότερη ζώνη με τυπική βαθμίδα 6,5 °C ανά 1000 m). Η χιονόπτωση υπολογίζεται από τον συνολικό υετό του μοντέλου και τη θερμοκρασία στο επιλεγμένο υψόμετρο (χιόνι έως +0,5 °C, μικτός υετός έως +2 °C), διότι το μοντέλο διακρίνει βροχή και χιόνι στο χαμηλότερο μέσο υψόμετρο του πλέγματος· για τις τελευταίες 10 ημέρες και την πρόγνωση ο υετός είναι ο μέσος όρος πέντε μοντέλων (ECMWF, ICON, GFS, Météo-France, UKMO), επειδή ένα μόνο μοντέλο μπορεί να αποκλίνει πολύ τοπικά, και στη σύνοψη εμφανίζεται το εύρος μεταξύ των μοντέλων ως μέτρο της αβεβαιότητας· τα ορεινά ύψη υετού συχνά υποεκτιμώνται από τα μοντέλα. Ο άνεμος του μοντέλου (10 m) κατά κανόνα υποεκτιμά τον άνεμο στις κορυφογραμμές, ενώ το ύψος χιονιού του μοντέλου αφορά το μέσο υψόμετρο του πλέγματος και είναι ενδεικτικό. Οι συντεταγμένες και τα υψόμετρα των ορεινών όγκων είναι κατά προσέγγιση. Η στρωματογραφία είναι υπολογιστική εκτίμηση και όχι μέτρηση. Χάρτες: Windy.com.</div>${WARN}`;
-  return `<div class="bar"><input id="q" type="search" placeholder="Αναζήτηση βουνού" value="${q.replace(/"/g,"&quot;")}"><select id="sort">${[["lvl","Πιθανότητα χιονοστιβάδας"],["tot","Συνολικό χιόνι"],["s72","Νέο χιόνι 72 ωρών"],["geo","Βορράς → Νότος"],["abc","Αλφαβητικά"]].map(([k,l])=>`<option value="${k}" ${k===so?"selected":""}>${l}</option>`).join("")}</select></div>${bandBar(null)}<div id="rows" style="display:grid;gap:10px">${rowsHTML()}</div>`;
+  if(htab==="data")return `<div class="c"><h3>Αρχείο 4 μηνών</h3><p class="e">Ημερήσια στοιχεία κάθε βουνού σε αρχείο CSV για το Excel.</p>${bandBar(null)}<div class="bar" style="margin-top:8px"><button class="btn" id="csv" ${ARC?"":"disabled"}>Λήψη CSV</button><button class="btn" id="re">Ανανέωση δεδομένων</button></div><p class="e">${ast}</p></div>
+  <details class="c"><summary>Γλωσσάρι</summary>${GLOSS.map(([t,x])=>`<details><summary>${t}</summary><p>${x}</p></details>`).join("")}</details>
+  <details class="c"><summary>Κριτήρια της εκτίμησης και πηγές</summary>${CRIT}</details>
+  <details class="c"><summary>Δεδομένα και περιορισμοί</summary><p class="e">Πηγή δεδομένων: Open-Meteo (ωριαία δεδομένα μοντέλων· ιστορικό 4 μηνών από το αρχείο επανανάλυσης, τελευταίες 10 ημέρες και πρόγνωση από τα επιχειρησιακά μοντέλα· θερμοκρασία ανηγμένη στο υψόμετρο της κορυφής, και για τη χαμηλότερη ζώνη με τυπική βαθμίδα 6,5 °C ανά 1000 m). Η χιονόπτωση υπολογίζεται από τον συνολικό υετό και τη θερμοκρασία στο επιλεγμένο υψόμετρο (χιόνι έως +0,5 °C, μικτός υετός έως +2 °C)· για τις τελευταίες 10 ημέρες και την πρόγνωση ο υετός είναι ο μέσος όρος πέντε μοντέλων (ECMWF, ICON, GFS, Météo-France, UKMO), και στη σύνοψη εμφανίζεται το εύρος μεταξύ τους ως μέτρο της αβεβαιότητας. Ο άνεμος του μοντέλου (10 m) κατά κανόνα υποεκτιμά τον άνεμο στις κορυφογραμμές, ενώ το ύψος χιονιού του μοντέλου αφορά το μέσο υψόμετρο του πλέγματος. Οι συντεταγμένες και τα υψόμετρα των ορεινών όγκων είναι κατά προσέγγιση. Η στρωματογραφία είναι υπολογιστική εκτίμηση και όχι μέτρηση. Χάρτες: Windy.com.</p></details>${WARN}`;
+  return `<div class="bar"><input id="q" type="search" placeholder="Αναζήτηση βουνού" value="${q.replace(/"/g,"&quot;")}"><select id="sort" aria-label="Ταξινόμηση">${[["lvl","Κατά κίνδυνο"],["tot","Κατά συνολικό χιόνι"],["s72","Κατά νέο χιόνι"],["geo","Βορράς → Νότος"],["abc","Αλφαβητικά"]].map(([k,l])=>`<option value="${k}" ${k===so?"selected":""}>${l}</option>`).join("")}</select></div><div id="rows" style="display:grid;gap:8px">${rowsHTML()}</div><div class="e" style="text-align:center">Στήλες: χιονόπτωση 3 προηγούμενων ημερών, σήμερα (σκούρα) και 6 επόμενων · ${bandBar(null).replace('class="bar"','class="bar" style="justify-content:center;margin-top:6px"')}</div>`;
 }
 const SIGNS=["Πρόσφατες χιονοστιβάδες σε παρόμοιες πλαγιές","Ήχοι «γουμφ» ή αισθητή καθίζηση του χιονοστρώματος","Ρωγμές που διαδίδονται γύρω από τα πόδια ή τα σκι","Έντονη μεταφορά χιονιού από τον άνεμο, φρέσκες εναποθέσεις ή κορνίζες","Πάνω από 30 cm νέου χιονιού ή βροχή επάνω στο χιόνι","Απότομη άνοδος της θερμοκρασίας, βρεγμένο χιόνι που βουλιάζει"];
 function rose(a){
@@ -489,39 +534,42 @@ function rose(a){
   CMP.forEach((n,k)=>{const l=a.lee.includes(n),u=sun.includes(n),g=k*45;s+=`<path d="M${c},${c} L${pt(R,g-22.5)} A${R},${R} 0 0 1 ${pt(R,g+22.5)} Z" fill="${l&&u?"#c0392b":l?"#f2c66d":u?"#7fa8d6":"var(--bg)"}" stroke="var(--mut)" stroke-width=".7"/><text x="${pt(R+12,g)[0]}" y="${+pt(R+12,g)[1]+3.5}" font-size="10" text-anchor="middle" fill="var(--mut)">${n}</text>`});
   return s+"</svg>";
 }
-function climb(i){
+function outlook(i){
   const D=DATA[i];let s="";
   for(let k=T0;k<D.length;k++){const d=D[k];if(!d.ok)continue;const a=analyze(D,k),p=a.pack?a.pr:0;
     const bad=d.gust>=70||d.wind>=40||d.snow>=10||d.rain>=3||p>=2,good=!bad&&d.gust<45&&d.wind<25&&d.snow<2&&d.rain<1&&p<=1&&(d.cloud??0)<70;
-    s+=`<div style="flex:0 0 auto;text-align:center;font-size:11.5px;padding:6px 8px;border-radius:10px;background:var(--bg);border-bottom:4px solid ${bad?"var(--l3)":good?"var(--l1)":"var(--l2)"}"><b>${k===T0?"Σήμερα":dl(d.date)}</b><br>${bad?"Δυσμενείς":good?"Ευνοϊκές":"Μέτριες"}<br><span class="e">${f(d.tmin)}° · ${f(d.gust)} km/h</span></div>`}
-  return `<div style="display:flex;gap:6px;overflow-x:auto">${s}</div><div class="e" style="margin-top:6px">Συνδυασμός ανέμου, ριπών, υετού, νεφοκάλυψης και πιθανότητας χιονοστιβάδας· κάτω από κάθε ημέρα η ελάχιστη θερμοκρασία και οι μέγιστες ριπές.</div>`;
+    s+=`<div data-i="${k}" class="${k===sel?"now":""}" style="cursor:pointer;border-bottom:4px solid ${bad?"var(--l3)":good?"var(--l1)":"var(--l2)"}"><div class="e">${k===T0?"Σήμερα":dl(d.date)}</div><div class="ic">${wxIcon(d.snow,d.rain,d.cloud,false)}</div><b>${f(d.tmax)}°</b> <span class="e">${f(d.tmin)}°</span><div class="e">${d.snow>=1?f(d.snow)+" cm":d.rain>=1?f(d.rain)+" mm":"&nbsp;"}</div></div>`}
+  return `<div class="hs">${s}</div><div class="lg"><span><i style="background:var(--l1)"></i>ευνοϊκές</span><span><i style="background:var(--l2)"></i>μέτριες</span><span><i style="background:var(--l3)"></i>δυσμενείς συνθήκες ανάβασης</span></div>`;
 }
 function fieldView(i){
   const e=fld()[M[i][0]]||{c:[],n:""};
   return `<div class="c"><h3>Προειδοποιητικά σημεία στο πεδίο</h3><p class="e">Σημειώστε ό,τι παρατηρείτε επιτόπου· οι παρατηρήσεις σας υπερισχύουν κάθε υπολογιστικής εκτίμησης και αποθηκεύονται μόνο στη συσκευή σας.</p>${SIGNS.map((t,k)=>`<label class="ck"><input type="checkbox" data-sig="${k}" ${e.c[k]?"checked":""}> ${t}</label>`).join("")}<h3 style="margin-top:12px">Σημειώσεις (τομή, τεστ, διαδρομή)</h3><textarea id="note" rows="6" placeholder="π.χ. τομή στα 2100 m, ΒΑ έκθεση: CT12 στα 35 cm επάνω σε κρούστα">${(e.n||"").replace(/</g,"&lt;")}</textarea><div class="bar" style="margin-top:8px"><button class="btn" id="clr">Καθαρισμός</button><span class="e" id="fst">${e.d?"Τελευταία καταχώριση: "+dl(e.d):""}</span></div></div>
   <div class="c"><h3>Σύντομος έλεγχος στο πεδίο</h3><ul><li><b>Τομή:</b> σκάψτε σε ασφαλές σημείο με έκθεση και κλίση παρόμοια με της πλαγιάς που σας ενδιαφέρει, και συγκρίνετε τα στρώματα με την εκτιμώμενη τομή της καρτέλας «Χιονόστρωμα».</li><li><b>Σκληρότητα χεριού:</b> ελέγξτε κάθε στρώμα (γροθιά, τέσσερα δάχτυλα, ένα δάχτυλο, μολύβι, μαχαίρι) και αναζητήστε σκληρό στρώμα επάνω σε μαλακό.</li><li><b>Τεστ συμπίεσης (CT):</b> απομονώστε στήλη 30 × 30 cm και χτυπήστε το φτυάρι 10 φορές από τον καρπό, 10 από τον αγκώνα και 10 από τον ώμο· θραύση στα πρώτα χτυπήματα με λεία επιφάνεια ολίσθησης είναι σαφής ένδειξη αστάθειας.</li></ul></div>${WARN}`;
 }
+const PI={"Νέο χιόνι":"❄️","Πλάκες ανέμου":"💨","Υγρό χιόνι (βροχή)":"🌧️","Υγρό χιόνι (θέρμανση)":"☀️","Απότομη άνοδος θερμοκρασίας":"🌡️","Πιθανό επίμονο αδύναμο στρώμα":"⚠️","Σκληρή επιφάνεια":"🧊"};
+const sect=(k,t,body)=>`<details class="c" data-s="${k}" ${openS.has(k)?"open":""}><summary>${t}</summary>${openS.has(k)?body():""}</details>`;
 function mtnView(){
   const i=cur,m=M[i],days=DATA[i],d=days[sel],a=analyze(days,sel),a0=Math.max(0,T0-PAST),win=days.slice(a0);
-  if(mtab==="map")return mapView(m[1],m[2],10,true);
-  if(mtab==="alt")return altView(i);
-  if(mtab==="field")return fieldView(i);
   if(mtab==="trails")return trailsView(i);
-  if(mtab==="pack")return bandBar(i)+`<div class="c"><h3>Τομή χιονοστρώματος — ${dl(d.date)}${sel>T0?" (πρόγνωση)":""}</h3>${pit(a,days,d)}</div><div class="c"><h3>Εξέλιξη στρωμάτων ανά ημέρα</h3>${strat(days)}</div>`;
-  if(mtab==="wx")return bandBar(i)+hourView(i)+`<div class="c"><h3>Καιρός ${win.length} ημερών</h3>${chart(win,a0)}</div><div class="c"><div class="tw"><table><tr><th>Ημέρα</th><th>Χιόνι cm</th><th>Βροχή mm</th><th>T ελάχ/μέγ</th><th>Άνεμος / ριπές</th><th>Υγρ. %</th><th>Νέφη %</th><th>Ισόθ. 0° m</th></tr>${win.map((x,k)=>`<tr class="${a0+k===sel?"sel":""}"><td>${dl(x.date)}${a0+k>T0?"*":""}</td><td>${f(x.snow)}</td><td>${f(x.rain)}</td><td>${f(x.tmin)} / ${f(x.tmax)}</td><td>${cmp(x.dir)} ${f(x.wind)} / ${f(x.gust)}</td><td>${f(x.rh)}</td><td>${f(x.cloud)}</td><td>${f(x.flmin)}–${f(x.flmax)}</td></tr>`).join("")}</table></div><div class="e">* πρόγνωση · άνεμος σε km/h</div></div>`;
+  if(mtab==="pack")return bandBar(i)+`<div class="c"><h3>Τομή χιονοστρώματος · ${dl(d.date)}${sel>T0?" · πρόγνωση":""}</h3>${pit(a,days,d)}</div><div class="c"><h3>Εξέλιξη ανά ημέρα</h3>${strat(days)}</div><div class="c"><h3>Ποιότητα χιονιού</h3><div>${a.q?"Νέο χιόνι "+f(d.snow)+" cm, "+a.q+".":"Χωρίς αξιόλογη χιονόπτωση την ημέρα αυτή."}${a.L.length?" Επιφάνεια: "+LS[a.L[0].k].toLowerCase()+", περίπου "+f(a.L[0].cm)+" cm.":""}</div></div>`+WARN;
   const pv=sel>0?analyze(days,sel-1):null,tr=trend(i),s7=sum(days.slice(Math.max(0,sel-6),sel+1).map(x=>x.snow)),e=fld()[m[0]],ns=e?e.c.filter(Boolean).length:0;
-  const d3=days.slice(Math.max(0,sel-2),sel+1),rng=d3.every(x=>x.sLo!=null)?`<br>εύρος 5 μοντέλων 72 ω.: ${f(sum(d3.map(x=>x.sLo)))}–${f(sum(d3.map(x=>x.sHi)))} cm`:"";
+  const d3=days.slice(Math.max(0,sel-2),sel+1),rng=d3.every(x=>x.sLo!=null)?`μοντέλα: ${f(sum(d3.map(x=>x.sLo)))}–${f(sum(d3.map(x=>x.sHi)))} cm`:"72 ωρών";
   let chg="";if(pv&&(pv.pack||a.pack)){const v=x=>x.pack?x.pr:-1,dt=a.tot-pv.tot;
-    chg=`Σε σχέση με την προηγούμενη ημέρα, η πιθανότητα ${v(a)>v(pv)?"αυξήθηκε":v(a)<v(pv)?"μειώθηκε":"παρέμεινε ίδια"}${v(a)!==v(pv)&&pv.pack&&a.pack?" (από "+PR[pv.pr].toLowerCase()+" σε "+PR[a.pr].toLowerCase()+")":""}, ενώ το χιονόστρωμα ${Math.abs(dt)<1?"δεν μεταβλήθηκε αισθητά":(dt>0?"αυξήθηκε":"μειώθηκε")+" κατά "+f(Math.abs(dt))+" cm"}.`}
-  const trt=tr.nx.length?`Τάση επόμενων ημερών: ${tr.nx.map((x,k)=>dl(days[sel+k+1].date)+" "+(x.pack?PR[x.pr].toLowerCase():"χωρίς χιόνι")).join(" · ")}.`:"";
-  return bandBar(i)+(ns?`<div class="c" style="border-color:var(--l3)"><b>Έχετε σημειώσει ${ns} ${ns===1?"προειδοποιητικό σημείο":"προειδοποιητικά σημεία"} στο πεδίο${e.d?" ("+dl(e.d)+")":""}.</b> Οι επιτόπιες παρατηρήσεις υπερισχύουν της εκτίμησης που ακολουθεί.</div>`:"")+
-  `<div class="c"><div class="row" style="cursor:default"><div><div class="n">${dl(d.date)}${sel>T0?" (πρόγνωση)":sel===T0?" (σήμερα)":""}</div><div class="e">Στοιχεία για υψόμετρο ~${elev(i)} m</div></div><span class="b" style="background:${pc(a)}">${pt(a)}${tr.s?" "+tr.s:""}</span></div>
-  ${chg||trt?`<p class="e">${chg} ${trt}</p>`:""}
-  <div class="g" style="margin-top:10px"><div><b>~${f(a.tot)} cm</b>συνολικό χιονόστρωμα (εκτίμηση)</div><div><b>${d.depth==null?"–":f(d.depth*100)+" cm"}</b>χιόνι μοντέλου (πλέγμα)</div><div><b>${f(d.snow)} / ${f(a.s72)} cm</b>νέο χιόνι 24 / 72 ωρών${rng}</div><div><b>${f(s7)} cm</b>νέο χιόνι 7 ημερών</div><div><b>${f(d.tmin)} / ${f(d.tmax)} °C</b>θερμοκρασία ελάχ. / μέγ.</div><div><b>${f(wch(d.tmin,d.wind))} °C</b>αίσθηση ψύχους (ελάχ.)</div><div><b>${cmp(d.dir)} ${f(d.wind)} km/h</b>άνεμος · ριπές ${f(d.gust)}</div><div><b>${f(d.rh)} %</b>υγρασία</div><div><b>${f(d.cloud)} %</b>νεφοκάλυψη</div><div><b>${d.flmin==null?"–":f(d.flmin)+"–"+f(d.flmax)+" m"}</b>ισόθερμη 0 °C</div></div></div>
-  <div class="c"><h3>Ποιότητα χιονιού</h3><div>${a.q?"Νέο χιόνι "+f(d.snow)+" cm, "+a.q+(d.snowT!=null?" (θερμοκρασία κατά τη χιονόπτωση "+f(d.snowT)+" °C)":"")+".":"Χωρίς αξιόλογη χιονόπτωση την ημέρα αυτή."}${a.L.length?" Επιφανειακό στρώμα: "+LS[a.L[0].k].toLowerCase()+", περίπου "+f(a.L[0].cm)+" cm.":""}</div></div>
-  <div class="c"><h3>Ενδείξεις χιονοστιβάδων</h3>${a.P.length?a.P.map(p=>`<div class="p" style="border-color:${LC[p.l]}"><b>${p.t}</b> — ${p.x}</div>`).join(""):`<div class="e">${a.pack?"Δεν προκύπτει ιδιαίτερη ένδειξη από τα μετεωρολογικά δεδομένα· "+why(a):"Το μοντέλο δεν δείχνει αξιόλογο χιονόστρωμα."}</div>`}</div>
-  ${a.pack?`<div class="c"><h3>Εκθέσεις πλαγιών</h3><div style="display:flex;gap:12px;align-items:center">${rose(a)}<div class="e">${a.lee.length||a.sun?`<div class="lg" style="flex-direction:column"><span><i style="background:#f2c66d"></i>υπήνεμες, πιθανές πλάκες ανέμου</span><span><i style="background:#7fa8d6"></i>ηλιόλουστες, υγρό χιόνι τις θερμές ώρες</span><span><i style="background:#c0392b"></i>και τα δύο</span></div>`:"Από τα δεδομένα δεν προκύπτει έκθεση με ιδιαίτερη επιβάρυνση για την ημέρα αυτή."}</div></div></div>`:""}
-  <div class="c"><h3>Συνθήκες ανάβασης έως ${FUT} ημέρες</h3>${climb(i)}</div>
+    chg=`Σε σχέση με την προηγούμενη ημέρα, η πιθανότητα ${v(a)>v(pv)?"αυξήθηκε":v(a)<v(pv)?"μειώθηκε":"παρέμεινε ίδια"}, ενώ το χιονόστρωμα ${Math.abs(dt)<1?"δεν μεταβλήθηκε αισθητά":(dt>0?"αυξήθηκε":"μειώθηκε")+" κατά "+f(Math.abs(dt))+" cm"}.`}
+  const sc=a.P.filter(p=>p.sc>0),trs=tr.s==="↑"?"↑ αυξάνεται τις επόμενες ημέρες":tr.s==="↓"?"↓ μειώνεται τις επόμενες ημέρες":tr.s==="→"?"→ σταθερή τις επόμενες ημέρες":"";
+  return (ns?`<div class="c" style="border-color:var(--l3)"><b>⚠️ ${ns} ${ns===1?"προειδοποιητικό σημείο":"προειδοποιητικά σημεία"} από το πεδίο${e.d?" ("+dl(e.d)+")":""}</b> — υπερισχύουν της εκτίμησης.</div>`:"")+
+  `<div class="hero" style="background-color:${pc(a)}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div style="opacity:.9;font-size:12.5px">Πιθανότητα χιονοστιβάδας · ${sel===T0?"σήμερα":dl(d.date)}${sel>T0?" (πρόγνωση)":""} · ~${elev(i)} m</div><div class="big">${a.pack?PR[a.pr]:"Χωρίς χιόνι"}</div><div style="font-size:13px;opacity:.95">${trs}</div></div>${a.pack&&(a.lee.length||a.sun)?`<div class="rs">${rose(a)}</div>`:""}</div>
+  <div>${!a.pack?'<span class="chip">Το μοντέλο δεν δείχνει αξιόλογο χιόνι</span>':sc.length?sc.map(p=>`<span class="chip">${PI[p.t]||"•"} ${p.t}</span>`).join(""):'<span class="chip">Χωρίς ιδιαίτερη ένδειξη αστάθειας</span>'}${a.lee.length?`<span class="chip">υπήνεμα: ${a.lee.join(", ")}</span>`:""}</div></div>
+  ${bandBar(i)}
+  <div class="t4"><div><small>Χιόνι συνολικά</small><b>~${f(a.tot)} cm</b><small>εκτίμηση</small></div><div><small>Νέο χιόνι</small><b>${f(a.s72)} cm</b><small>${rng}</small></div><div><small>Θερμοκρασία</small><b>${f(d.tmin)}° / ${f(d.tmax)}°</b><small>αίσθηση ${f(wch(d.tmin,d.wind))}°</small></div><div><small>Άνεμος</small><b>${cmp(d.dir)} ${f(d.wind)}</b><small>ριπές ${f(d.gust)} km/h</small></div></div>
+  <div class="c"><h3>Ανά ώρα · ${sel===T0?"σήμερα":dl(d.date)}</h3>${hourStrip(i)}</div>
+  <div class="c"><h3>Επόμενες ημέρες</h3>${outlook(i)}</div>
+  ${a.P.length?`<div class="c"><h3>Τι να προσέξετε</h3>${a.P.map(p=>`<details class="pb" style="border-left:4px solid ${LC[p.l]}"><summary>${PI[p.t]||"•"} ${p.t}</summary><p>${p.x}</p></details>`).join("")}</div>`:""}
+  ${sect("more","Περισσότερα στοιχεία ημέρας",()=>`<div class="g"><div><b>${f(d.snow)} cm</b>νέο χιόνι 24 ωρών</div><div><b>${f(s7)} cm</b>νέο χιόνι 7 ημερών</div><div><b>${f(d.rh)} %</b>υγρασία</div><div><b>${f(d.cloud)} %</b>νεφοκάλυψη</div><div><b>${d.flmin==null?"–":f(d.flmin)+"–"+f(d.flmax)+" m"}</b>ισόθερμη 0 °C</div><div><b>${d.depth==null?"–":f(d.depth*100)+" cm"}</b>χιόνι μοντέλου (πλέγμα)</div></div>${chg?`<p class="e">${chg}</p>`:""}`)}
+  ${sect("wx","Αναλυτικός καιρός",()=>`${hourView(i)}<h3 style="margin-top:14px">${win.length} ημέρες</h3>${chart(win,a0)}<div class="tw"><table><tr><th>Ημέρα</th><th>Χιόνι cm</th><th>Βροχή mm</th><th>T ελάχ/μέγ</th><th>Άνεμος / ριπές</th><th>Υγρ. %</th><th>Νέφη %</th><th>Ισόθ. 0° m</th></tr>${win.map((x,k)=>`<tr class="${a0+k===sel?"sel":""}"><td>${dl(x.date)}${a0+k>T0?"*":""}</td><td>${f(x.snow)}</td><td>${f(x.rain)}</td><td>${f(x.tmin)} / ${f(x.tmax)}</td><td>${cmp(x.dir)} ${f(x.wind)} / ${f(x.gust)}</td><td>${f(x.rh)}</td><td>${f(x.cloud)}</td><td>${f(x.flmin)}–${f(x.flmax)}</td></tr>`).join("")}</table></div><div class="e">* πρόγνωση · άνεμος σε km/h</div>`)}
+  ${sect("alt","Θερμοκρασία ανά υψόμετρο",()=>altView(i))}
+  ${sect("map","Χάρτης περιοχής",()=>mapView(m[1],m[2],10,true))}
+  ${sect("field","Σημειώσεις και έλεγχος πεδίου",()=>fieldView(i))}
   <div class="bar"><button class="btn" id="share">Κοινοποίηση σύνοψης</button><span class="e" id="shst"></span></div>${WARN}`;
 }
 function shareTxt(){
@@ -532,11 +580,12 @@ function render(){
   if(!DATA)return;const home=cur==null,tab=home?htab:mtab;
   $("back").hidden=home;$("fav").hidden=home;$("ttl").textContent=home?"Χιόνι Ελλάδας":M[cur][0];
   if(!home)$("fav").textContent=FAV.has(M[cur][0])?"★":"☆";
-  $("tabs").innerHTML=(home?HT:MT).map(([k,l])=>`<button data-t="${k}" class="${k===tab?"on":""}">${l}</button>`).join("");
-  const sd=home?(tab==="list"||tab==="rep"):(tab!=="map"&&tab!=="field");
+  $("nav").innerHTML=(home?HT:MT).map(([k,l,ic])=>`<button data-t="${k}" class="${k===tab?"on":""}"><span>${ic}</span>${l}</button>`).join("");
+  const sd=home?(tab==="list"||tab==="rep"):true;
   $("days").style.display=sd?"flex":"none";selDate=DATA[0][sel].date;if(sd)drawDays();
   $("v").innerHTML=home?homeView():mtnView();
   document.querySelectorAll("[data-end]").forEach(e=>e.scrollLeft=e.scrollWidth);
+  document.querySelectorAll("[data-now]").forEach(e=>{const n=e.querySelector(".now");if(n)e.scrollLeft=n.offsetLeft-e.offsetLeft-60});
 }
 function csv(){
   const n=v=>v==null?"":String(Math.round(v*10)/10).replace(".",",");
@@ -551,7 +600,8 @@ window.addEventListener("hashchange",route);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&stamp&&Date.now()-stamp>36e5)load(false)});
 $("back").onclick=()=>{if(nav){nav=false;history.back()}else location.hash=""};
 $("fav").onclick=()=>{const n=M[cur][0];FAV.has(n)?FAV.delete(n):FAV.add(n);ls.set("xioniFav",[...FAV]);$("fav").textContent=FAV.has(n)?"★":"☆"};
-$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(cur==null)htab=b.dataset.t;else mtab=b.dataset.t;render();window.scrollTo(0,0)};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(cur==null)htab=b.dataset.t;else mtab=b.dataset.t;render();window.scrollTo(0,0)};
+$("v").addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.s;if(!k||e.target.open===openS.has(k))return;if(e.target.open){openS.add(k);const y=window.scrollY;render();window.scrollTo(0,y)}else openS.delete(k)},true);
 $("days").onclick=e=>{const b=e.target.closest("button");if(b){sel=+b.dataset.i;const x=$("days").scrollLeft;render();$("days").scrollLeft=x}};
 function saveFld(){const o=fld(),n=M[cur][0];o[n]={c:SIGNS.map((_,k)=>document.querySelector(`[data-sig="${k}"]`).checked),n:$("note").value,d:today()};ls.set("xioniN",o);$("fst").textContent="Αποθηκεύτηκε."}
 $("v").onclick=async e=>{const t=e.target;let h;
@@ -564,7 +614,8 @@ $("v").onclick=async e=>{const t=e.target;let h;
   if(h=t.closest("[data-band]")){band=+h.dataset.band;DATA=ALL[band];return render()}
   if(h=t.closest("[data-ov]")){mov=h.dataset.ov;return render()}
   if(h=t.closest("[data-lev]")){mlev=h.dataset.lev;return render()}
-  if(t.closest("a,label,input,textarea,select,summary"))return;
+  if(t.closest("a,label,input,textarea,select,summary"))return;if(t.closest("button")&&!t.closest("[data-m]"))return;
+  if(h=t.closest("[data-i]")){sel=+h.dataset.i;const y=window.scrollY;render();return window.scrollTo(0,y)}
   if(h=t.closest("[data-m]")){nav=true;mtab="sum";location.hash="#m"+h.dataset.m}};
 $("v").onchange=e=>{if(e.target.id==="gpx"){if(e.target.files[0])readGpx(e.target.files[0],cur);return}if(e.target.id==="sort"){so=e.target.value;render()}else if(e.target.dataset.sig)saveFld()};
 $("v").oninput=e=>{if(e.target.id==="q"){q=e.target.value;$("rows").innerHTML=rowsHTML()}else if(e.target.id==="note")saveFld()};
