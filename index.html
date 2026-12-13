@@ -365,19 +365,20 @@ function shortest(G,s,t){
   const up=k=>{while(k>0){const p=(k-1)>>1;if(H[p][0]<=H[k][0])break;[H[p],H[k]]=[H[k],H[p]];k=p}},dn=k=>{for(;;){let m=k;const l=2*k+1,r=l+1;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===k)break;[H[m],H[k]]=[H[k],H[m]];k=m}};
   while(H.length){const [d,u]=H[0],last=H.pop();if(H.length){H[0]=last;dn(0)}if(d>D[u])continue;if(u===t)break;
     const a=G.A[u];for(let k=0;k<a.length;k+=2){const v=a[k],nd=d+a[k+1];if(nd<D[v]){D[v]=nd;P[v]=u;H.push([nd,v]);up(H.length-1)}}}
-  if(D[t]===Infinity)return null;const out=[];for(let u=t;u!==-1;u=P[u])out.push(G.C[u]);return out.reverse();
+  let end=t,part=false;if(D[t]===Infinity){let bd=1e12;for(let k=0;k<n;k++)if(D[k]<Infinity){const d=hav(G.C[k],G.C[t]);if(d<bd){bd=d;end=k}}part=true;if(bd>.6*hav(G.C[s],G.C[t]))return null}
+  const out=[];for(let u=end;u!==-1;u=P[u])out.push(G.C[u]);out.reverse();out.part=part;return out;
 }
 async function loadOsm(i){
   const m=M[i],T=trails(i);trBusy="Λήψη μονοπατιών και σημείων από το OpenStreetMap· μπορεί να χρειαστεί έως ένα λεπτό…";render();
-  try{const ar=`(around:7000,${m[1]},${m[2]})`,q=`[out:json][timeout:50];relation["route"~"^(hiking|foot)$"]${ar};out geom(${m[1]-.08},${m[2]-.1},${m[1]+.08},${m[2]+.1});way["highway"~"^(path|footway|track)$"]${ar};out tags geom;(node["tourism"~"^(alpine_hut|wilderness_hut)$"]${ar};node["natural"~"^(peak|saddle)$"]["name"]${ar};node["place"~"^(village|hamlet)$"]["name"](around:9000,${m[1]},${m[2]}););out;`;
+  try{const ar=`(around:7000,${m[1]},${m[2]})`,q=`[out:json][timeout:50];relation["route"~"^(hiking|foot)$"]${ar};out geom(${m[1]-.08},${m[2]-.1},${m[1]+.08},${m[2]+.1});way["highway"~"^(path|footway|track|steps|bridleway|unclassified|tertiary|secondary|service|residential|road)$"]${ar};out tags geom;(nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]${ar};node["natural"~"^(peak|saddle)$"]["name"]${ar};node["place"~"^(village|hamlet)$"]["name"](around:9000,${m[1]},${m[2]}););out center tags;`;
     const go=()=>fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)});let r=await go();if(r.status===429||r.status>=500){await new Promise(z=>setTimeout(z,4000));r=await go()}if(!r.ok)throw new Error("HTTP "+r.status);
     const j=await r.json(),by={},all=[],poi=[{name:"Κορυφή "+m[0].replace(/ \(.*/,"")+" (κατά προσέγγιση)",p:[m[1],m[2]],k:1,ele:m[3],syn:true}];
     const g=x=>(x||[]).filter(Boolean).map(p=>[p.lat,p.lon]);
     j.elements.forEach(e=>{const tg=e.tags||{},nm=tg.name||tg.ref||"";
-      if(e.type==="node"){const k=tg.tourism?0:tg.natural==="peak"?1:tg.natural==="saddle"?2:3;poi.push({name:(nm||(k===0?"Καταφύγιο":"Σημείο"))+(tg.ele?" · "+Math.round(parseFloat(tg.ele))+" m":""),p:[e.lat,e.lon],k,ele:parseFloat(tg.ele)||0});return}
+      if(e.type==="node"||(e.center&&tg.tourism)){const ll=e.center||e;const k=tg.tourism?0:tg.natural==="peak"?1:tg.natural==="saddle"?2:3;poi.push({name:(nm||(k===0?"Καταφύγιο":"Σημείο"))+(tg.ele?" · "+Math.round(parseFloat(tg.ele))+" m":""),p:[ll.lat,ll.lon],k,ele:parseFloat(tg.ele)||0});return}
       const ws=e.type==="relation"?(e.members||[]).filter(x=>x.type==="way"&&x.geometry).map(x=>g(x.geometry)):[g(e.geometry)];
       if(e.type==="way")all.push(ws[0]);
-      if(e.type==="relation"||nm){const key=nm||("Διαδρομή "+e.id);(by[key]=by[key]||[]).push(...ws)}});
+      if(e.type==="relation"||(nm&&/^(path|footway|track|steps|bridleway)$/.test(tg.highway||""))){const key=nm||("Διαδρομή "+e.id);(by[key]=by[key]||[]).push(...ws)}});
     const list=Object.entries(by).map(([name,ws])=>{const pts=thin(chain(ws),300);return {id:"o"+name,name,pts,km:plen(pts)/1000}}).filter(t=>t.km>=1).sort((a,b)=>b.km-a.km).slice(0,15);
     T.list=T.list.filter(t=>t.gpx||t.plan).concat(list);T.osm=true;T.G=mkGraph(all);
     T.poi=poi.sort((a,b)=>a.k-b.k||b.ele-a.ele||a.name.localeCompare(b.name,"el"));
@@ -390,10 +391,10 @@ async function loadOsm(i){
 function planRoute(i){
   const T=trails(i),A=T.poi[T.from],B=T.poi[T.to];if(!A||!B||T.from===T.to){trBusy="Επιλέξτε δύο διαφορετικά σημεία.";return render()}
   const [s,ds]=nearest(T.G,A.p),[t,dt]=nearest(T.G,B.p);let pts=null,direct=false;
-  if(s>=0&&t>=0&&ds<600&&dt<600){const path=shortest(T.G,s,t);if(path)pts=[A.p,...path,B.p]}
+  let part=false;if(s>=0&&t>=0&&ds<600&&dt<600){const path=shortest(T.G,s,t);if(path){part=!!path.part;if(part){const L=path[path.length-1],n=Math.max(2,Math.round(hav(L,B.p)/100));for(let k=1;k<n;k++)path.push([L[0]+(B.p[0]-L[0])*k/n,L[1]+(B.p[1]-L[1])*k/n])}pts=[A.p,...path,B.p]}}
   if(!pts){const n=Math.min(200,Math.max(2,Math.round(hav(A.p,B.p)/100)));pts=Array.from({length:n+1},(_,k)=>[A.p[0]+(B.p[0]-A.p[0])*k/n,A.p[1]+(B.p[1]-A.p[1])*k/n]);direct=true}
   const id="p"+T.from+"-"+T.to,nm=A.name.replace(/ · .*/,"")+" → "+B.name.replace(/ · .*/,"");
-  T.list=T.list.filter(x=>x.id!==id);T.list.unshift({id,name:nm,pts:thin(pts,500),km:plen(pts)/1000||hav(A.p,B.p)/1000,plan:true,direct});
+  T.list=T.list.filter(x=>x.id!==id);T.list.unshift({id,name:nm,pts:thin(pts,500),km:plen(pts)/1000||hav(A.p,B.p)/1000,plan:true,direct,part});
   trBusy="";openTrail(i,id);
 }
 function readGpx(file,i){
@@ -450,7 +451,7 @@ function trailDetail(i,tr){
   <p>${txt}</p>
   <div class="g"><div><b>${f(R.steep)} %</b>της διαδρομής σε απότομο έδαφος (≥27° στο μοντέλο)</div><div><b>${f(R.above)} %</b>κάτω από απότομη πλαγιά</div></div>
   ${R.crit.length?`<h3 style="margin-top:12px">Κρίσιμα τμήματα</h3>${R.crit.slice(0,6).map(c=>`<div class="p" style="border-color:${sc4(R.mx)}">${c}</div>`).join("")}`:""}
-  ${tr.direct?`<p class="e"><b>Δεν βρέθηκε συνεχές χαρτογραφημένο μονοπάτι μεταξύ των δύο σημείων</b>, οπότε αναλύθηκε η ευθεία γραμμή που τα ενώνει.</p>`:""}
+  ${tr.part?`<p class="e"><b>Το χαρτογραφημένο μονοπάτι δεν φτάνει έως τον προορισμό</b>, οπότε το τελευταίο τμήμα αναλύθηκε ως ευθεία γραμμή.</p>`:""}${tr.direct?`<p class="e"><b>Δεν βρέθηκε συνεχές χαρτογραφημένο μονοπάτι μεταξύ των δύο σημείων</b>, οπότε αναλύθηκε η ευθεία γραμμή που τα ενώνει.</p>`:""}
   <h3 style="margin-top:12px">Στο πεδίο</h3>${[0,1].filter(b=>b===0?z1>=M[i][3]-250:z0<M[i][3]-250).map(b=>`<div class="e" style="margin-bottom:2px">Στα ~${M[i][3]+BANDS[b][0]} m</div>${groundHTML(ALL[b][i],R.A[b])}`).join("")}
   <h3 style="margin-top:12px">Κλίση και κίνδυνος ανά τμήμα</h3><div class="tw"><table><tr><th>Χλμ.</th><th>Υψόμετρο</th><th>Κλίση μέση / μέγ.</th><th>Έκθεση</th><th>Από πάνω</th><th>Κίνδυνος</th></tr>${(()=>{const n=Math.max(2,Math.ceil(T.length/14)),o=[];for(let k=0;k<T.length;k+=n){const g=T.slice(k,k+n+1),sg=R.S.slice(k,k+n+1),mxs=Math.max(...sg),cnt={};g.forEach(x=>{const c=cmp(x.asp);cnt[c]=(cnt[c]||0)+1});const asp=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0],ab=Math.max(...g.map(x=>x.ab));o.push(`<tr><td>${f(g[0].d/1000,1)}–${f(g[g.length-1].d/1000,1)}</td><td>${f(Math.min(...g.map(x=>x.z)))}–${f(Math.max(...g.map(x=>x.z)))}</td><td>${f(g.reduce((p,x)=>p+x.sl,0)/g.length)}° / ${f(Math.max(...g.map(x=>x.sl)))}°</td><td>${asp}</td><td>${ab>=27?"~"+f(ab)+"°":"–"}</td><td style="color:${sc4(mxs)};font-weight:600">${mxs<0?"χωρίς χιόνι":RT[mxs]}</td></tr>`)}return o.join("")})()}</table></div><div class="e">Κλίσεις από μοντέλο εδάφους ~90 m, άρα υποεκτιμημένες· «από πάνω» είναι η πλαγιά έως 300 m επάνω από το μονοπάτι.</div>
   <h3 style="margin-top:12px">Κάτοψη</h3>${plan}<h3 style="margin-top:12px">Υψομετρικό προφίλ</h3>${prof}
