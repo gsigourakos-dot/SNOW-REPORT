@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Χιόνι">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#262624">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Χιόνι Ελλάδας – συνθήκες βουνού</title>
@@ -135,6 +135,21 @@ details.c .c{background-image:none;box-shadow:none}
 #nav button.on{background:rgba(255,255,255,.26);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
 .btn.on,#days button.on{background:rgba(140,203,255,.45);border-color:rgba(160,215,255,.95)}
 .g div,.p,details.pb,.hs>div.now,.wr.now{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+
+/* claude palette (dark) */
+:root{--bg:#30302e;--card:rgba(250,249,245,.055);--ink:#faf9f5;--mut:#c2c0b6;--line:rgba(222,220,209,.16);--acc:#d97757}
+html,body{background:#262624}
+#top{background:rgba(38,38,36,.78);border-bottom-color:var(--line)}
+.c,.t4>div,details.c,#nav,.hm input{background-image:linear-gradient(150deg,rgba(250,249,245,.07),rgba(250,249,245,.015) 45%,rgba(250,249,245,.04));box-shadow:inset 0 1px 0 rgba(250,249,245,.14),0 8px 24px rgba(0,0,0,.28)}
+details.c .c{background-image:none;box-shadow:none}
+#nav{background-color:rgba(48,48,46,.72);border-color:rgba(222,220,209,.22)}
+#nav button.on{background:rgba(250,249,245,.12);box-shadow:inset 0 1px 0 rgba(250,249,245,.16);color:#faf9f5}
+.btn.on,#days button.on{background:#d97757;border-color:#d97757;color:#fff}
+.g div,.p,details.pb,.hs>div.now,.wr.now{background:rgba(250,249,245,.07);box-shadow:inset 0 1px 0 rgba(250,249,245,.1)}
+tr.sel td{background:rgba(250,249,245,.07)}
+.hm input{border-color:rgba(222,220,209,.25)}
+input:focus,select:focus,textarea:focus{outline:2px solid #d97757;outline-offset:1px}
+select option{background:#30302e;color:#faf9f5}
 </style>
 </head>
 <body>
