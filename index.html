@@ -150,6 +150,24 @@ tr.sel td{background:rgba(250,249,245,.07)}
 .hm input{border-color:rgba(222,220,209,.25)}
 input:focus,select:focus,textarea:focus{outline:2px solid #d97757;outline-offset:1px}
 select option{background:#30302e;color:#faf9f5}
+
+/* flat, matte */
+:root{--card:#30302e}
+.c,.t4>div,details.c,#days button,select,.btn,input[type=search],textarea,#back,#fav,#top,#nav,.hm input,.hero{-webkit-backdrop-filter:none;backdrop-filter:none;background-image:none;box-shadow:none}
+.c,.t4>div,details.c{border-radius:14px;border-color:var(--line)}
+details.c .c{background:none;border:0}
+#top{background:#262624}
+#nav{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);background:#262624;padding-bottom:env(safe-area-inset-bottom)}
+#nav button{border-radius:10px;margin:6px 4px}
+#nav button.on{background:#3a3a37;box-shadow:none}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.btn,select{border-radius:10px}
+#days button{border-radius:12px}
+.hero{border:0;border-radius:16px}
+.hm input{background:#30302e;border-radius:16px}
+.g div,.p,details.pb,.hs>div.now,.wr.now{background:#3a3a37;box-shadow:none}
+.b,.chip{box-shadow:none}
+iframe{border-radius:14px}
 </style>
 </head>
 <body>
