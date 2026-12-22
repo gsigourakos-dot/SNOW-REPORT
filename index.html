@@ -279,6 +279,31 @@ const HVARS="temperature_2m,relative_humidity_2m,snowfall,rain,precipitation,sno
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();return Array.isArray(a)?a:[a]}
 FAV=new Set(ls.get("xioniFav")||[]);
+const odb={p:null,open(){return this.p||(this.p=new Promise((y,n)=>{try{const r=indexedDB.open("xioni",1);r.onupgradeneeded=()=>r.result.createObjectStore("o");r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)}catch(e){n(e)}}))},
+  async get(k){try{const d=await this.open();return await new Promise((y,n)=>{const r=d.transaction("o").objectStore("o").get(k);r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)})}catch(e){return null}},
+  async set(k,v){try{const d=await this.open();await new Promise((y,n)=>{const t=d.transaction("o","readwrite");t.objectStore("o").put(v,k);t.oncomplete=y;t.onerror=()=>n(t.error);t.onabort=()=>n(t.error)});return true}catch(e){return false}}};
+let OFF={};
+async function offPut(i,part){const k=M[i][0],o=(await odb.get(k))||{};return odb.set(k,Object.assign(o,part))}
+function saveTr(i){const T=TR[i];if(!T)return;return offPut(i,{tr:{list:T.list.map(t=>{const c={...t};delete c.err;return c}),poi:T.poi,G:T.G,osm:T.osm,from:T.from,to:T.to}})}
+async function restore(i){const o=await odb.get(M[i][0]);if(!o)return;OFF[i]=Object.assign({t:o.t},OFF[i]||{});
+  const T=TR[i];if(o.tr&&(!T||(!T.osm&&!T.list.some(t=>t.t)))){const ids=new Set(o.tr.list.map(t=>t.id));TR[i]={...o.tr,list:o.tr.list.concat(((T&&T.list)||[]).filter(t=>!ids.has(t.id)))}}
+  if(cur===i)render()}
+const settle=async(o,i)=>{for(let k=0;k<120&&o[i]==="…";k++)await new Promise(z=>setTimeout(z,300))};
+async function offGet(i){
+  const T=trails(i),S=m=>{OFF[i]={...(OFF[i]||{}),busy:m,msg:""};if(cur===i)render()},keep=trSel;let note="";
+  try{S("Λήψη ωριαίου καιρού…");if(HR[i]&&HR[i].err)delete HR[i];await loadHr(i);await settle(HR,i);if(HR[i].err||HR[i].old)throw new Error(HR[i].err||"χωρίς σύνδεση");
+    S("Λήψη θερμοκρασιών ανά υψόμετρο…");if(ALT[i]&&ALT[i].err)delete ALT[i];await loadAlt(i);await settle(ALT,i);
+    S("Λήψη μονοπατιών, καταφυγίων και κορυφών· έως ένα λεπτό…");if(!T.osm)await loadOsm(i);
+    if(T.osm){S("Ανάλυση κλίσεων των διαδρομών…");if(T.G&&T.poi&&T.from!==T.to&&!T.list.some(t=>t.plan))await planRoute(i);
+      for(const t of T.list.filter(t=>!t.t).slice(0,6)){try{await terrain(t)}catch(e){}}}
+    else note=" Τα μονοπάτια δεν λήφθηκαν· δοκιμάστε ξανά αργότερα.";
+    trSel=keep;trBusy="";await saveTr(i);const t=Date.now();await offPut(i,{t});
+    OFF[i]={t,msg:"Η λήψη ολοκληρώθηκε: καιρός"+(T.osm?", "+T.list.filter(x=>x.t).length+" αναλυμένες διαδρομές":"")+"."+note};
+  }catch(e){trSel=keep;OFF[i]={...(OFF[i]||{}),busy:"",msg:"Η λήψη δεν ολοκληρώθηκε ("+e.message+")."}}
+  if(cur===i)render();
+}
+function offCard(i){const o=OFF[i]||{};
+  return `<div class="c"><h3>Εκτός σύνδεσης</h3><p class="e">${o.busy||((o.msg?o.msg+" ":"")+(o.t?"Αποθηκευμένο στο κινητό: "+new Date(o.t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"short"}):"Κατεβάστε το βουνό πριν φύγετε, ώστε ο ωριαίος καιρός, οι θερμοκρασίες ανά υψόμετρο, τα μονοπάτια και οι κλίσεις τους να είναι διαθέσιμα χωρίς σήμα."))}</p><div class="bar"><button class="btn on" id="offdl" ${o.busy?"disabled":""}>${o.t?"Ανανέωση λήψης":"Λήψη για εκτός σύνδεσης"}</button></div></div>`}
 const pk=a=>{const k=Object.keys(a[0][0][0]);return {k,v:a.map(b=>b.map(m=>m.map(d=>k.map(x=>d[x]))))}};
 const unpk=p=>p.v.map(b=>b.map(m=>m.map(r=>Object.fromEntries(p.k.map((x,j)=>[x,r[j]])))));
 const today=()=>new Date().toLocaleDateString("sv",{timeZone:"Europe/Athens"});
@@ -324,7 +349,7 @@ async function loadArc(){
 async function loadAlt(i){
   if(ALT[i])return;ALT[i]="…";
   try{const m=M[i],a=await getJ("https://api.open-meteo.com/v1/forecast?latitude="+m[1]+"&longitude="+m[2]+"&hourly="+PL.map(p=>"temperature_"+p+"hPa,geopotential_height_"+p+"hPa")+"&past_days="+PAST+"&forecast_days="+FUT+"&timezone=Europe%2FAthens");
-    ALT[i]=a[0].hourly}catch(e){ALT[i]={err:e.message}}
+    ALT[i]=a[0].hourly;offPut(i,{alt:ALT[i]})}catch(e){const o=await odb.get(M[i][0]);ALT[i]=o&&o.alt?o.alt:{err:e.message}}
   if(cur===i&&mtab==="wx"&&openS.has("alt"))render();
 }
 function tAt(h,k,z){
@@ -350,8 +375,8 @@ function altView(i){
 let HR={};
 async function loadHr(i){
   if(HR[i])return;HR[i]="…";
-  try{const m=M[i],a=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${m[1]}&longitude=${m[2]}&elevation=${m[3]}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,relative_humidity_2m&past_days=${PAST}&forecast_days=${FUT}&timezone=Europe%2FAthens`);await mmPrecip(a,`latitude=${m[1]}&longitude=${m[2]}&elevation=${m[3]}`);HR[i]=a[0].hourly}
-  catch(e){HR[i]={err:e.message}}
+  try{const m=M[i],a=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${m[1]}&longitude=${m[2]}&elevation=${m[3]}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,relative_humidity_2m&past_days=${PAST}&forecast_days=${FUT}&timezone=Europe%2FAthens`);await mmPrecip(a,`latitude=${m[1]}&longitude=${m[2]}&elevation=${m[3]}`);HR[i]=a[0].hourly;offPut(i,{hr:HR[i]})}
+  catch(e){const o=await odb.get(M[i][0]);if(o&&o.hr){HR[i]=o.hr;HR[i].old=true}else HR[i]={err:e.message}}
   if(cur===i&&(mtab==="sum"||mtab==="wx"))render();
 }
 const wxIcon=(sn,rn,c,night)=>sn>=.1&&rn>=.1?"🌨️":sn>=.1?"❄️":rn>=.1?"🌧️":c==null?"·":c<25?(night?"🌙":"☀️"):c<70?"⛅":"☁️";
@@ -424,18 +449,18 @@ async function loadOsm(i){
     T.poi=poi.sort((a,b)=>a.k-b.k||b.ele-a.ele||a.name.localeCompare(b.name,"el"));
     T.from=Math.max(0,T.poi.findIndex(x=>x.k===0));if(T.poi[T.from].k!==0)T.from=Math.max(0,T.poi.findIndex(x=>x.k===3));
     let bt=T.poi.findIndex(x=>x.syn),bd=2500;T.poi.forEach((x,k)=>{if(x.k===1&&!x.syn){const d=hav(x.p,[m[1],m[2]])-x.ele/2;if(d<bd){bd=d;bt=k}}});T.to=bt;
-    trBusy="";
+    trBusy="";saveTr(i);
   }catch(e){trBusy="Η λήψη από το OpenStreetMap απέτυχε ("+e.message+")· δοκιμάστε ξανά ή εισαγάγετε αρχείο GPX."}
   if(cur===i&&mtab==="trails")render();
 }
 function planRoute(i){
-  const T=trails(i),A=T.poi[T.from],B=T.poi[T.to];if(!A||!B||T.from===T.to){trBusy="Επιλέξτε δύο διαφορετικά σημεία.";return render()}
+  const T=trails(i);if(!T.G||!T.poi){trBusy="Για νέα διαδρομή φορτώστε πρώτα τα μονοπάτια (απαιτεί σύνδεση).";return render()}const A=T.poi[T.from],B=T.poi[T.to];if(!A||!B||T.from===T.to){trBusy="Επιλέξτε δύο διαφορετικά σημεία.";return render()}
   const [s,ds]=nearest(T.G,A.p),[t,dt]=nearest(T.G,B.p);let pts=null,direct=false;
   let part=false;if(s>=0&&t>=0&&ds<600&&dt<600){const path=shortest(T.G,s,t);if(path){part=!!path.part;if(part){const L=path[path.length-1],n=Math.max(2,Math.round(hav(L,B.p)/100));for(let k=1;k<n;k++)path.push([L[0]+(B.p[0]-L[0])*k/n,L[1]+(B.p[1]-L[1])*k/n])}pts=[A.p,...path,B.p]}}
   if(!pts){const n=Math.min(200,Math.max(2,Math.round(hav(A.p,B.p)/100)));pts=Array.from({length:n+1},(_,k)=>[A.p[0]+(B.p[0]-A.p[0])*k/n,A.p[1]+(B.p[1]-A.p[1])*k/n]);direct=true}
   const id="p"+T.from+"-"+T.to,nm=A.name.replace(/ · .*/,"")+" → "+B.name.replace(/ · .*/,"");
   T.list=T.list.filter(x=>x.id!==id);T.list.unshift({id,name:nm,pts:thin(pts,500),km:plen(pts)/1000||hav(A.p,B.p)/1000,plan:true,direct,part});
-  trBusy="";openTrail(i,id);
+  trBusy="";return openTrail(i,id);
 }
 function readGpx(file,i){
   const fr=new FileReader();fr.onload=()=>{try{const x=new DOMParser().parseFromString(fr.result,"application/xml");let n=[...x.querySelectorAll("trkpt")];if(!n.length)n=[...x.querySelectorAll("rtept")];
@@ -457,7 +482,7 @@ async function terrain(tr){
 }
 async function openTrail(i,id){
   const tr=trails(i).list.find(t=>t.id===id);trSel=id;if(!tr)return render();
-  if(!tr.t&&!tr.err){trBusy="Ανάλυση εδάφους της διαδρομής…";render();try{await terrain(tr);trBusy=""}catch(e){tr.err=e.message;trBusy=""}}
+  if(!tr.t){delete tr.err;trBusy="Ανάλυση εδάφους της διαδρομής…";render();try{await terrain(tr);trBusy="";saveTr(i)}catch(e){tr.err=navigator.onLine===false?"χωρίς σύνδεση· η διαδρομή αυτή δεν είχε αποθηκευτεί":e.message;trBusy=""}}
   if(cur===i&&mtab==="trails")render();
 }
 function rate(i,tr){
@@ -505,6 +530,7 @@ function trailsView(i){
   ${trBusy?`<p class="e">${trBusy}</p>`:""}
   ${T.list.map(t=>{const r=t.t?rate(i,t).mx:null;return `<div class="row" data-tr="${t.id.replace(/"/g,"&quot;")}" style="padding:9px 0;border-top:1px solid var(--line)"><div><div class="n" style="font-weight:${t.id===trSel?700:500}">${t.gpx?"📍 ":t.plan?"🧭 ":""}${t.name.replace(/</g,"&lt;")}</div><div class="e">${f(t.km,1)} χλμ.${t.gpx?" · δικό σας GPX":t.plan?(t.direct?" · ευθεία γραμμή":" · σχεδιασμένη διαδρομή"):""}</div></div>${r==null?'<span class="e">ανάλυση ›</span>':`<span class="b" style="background:${sc4(r)}">${r<0?"Χωρίς χιόνι":RT[r]}</span>`}</div>`}).join("")}</div>
   ${tr?trailDetail(i,tr):""}
+  ${offCard(i)}
   <details class="c"><summary>Περιορισμοί της εκτίμησης</summary><p class="e">Η εκτίμηση συνδυάζει το έδαφος της διαδρομής με τις ενδείξεις της εφαρμογής για το βουνό και <b>δεν είναι αξιολόγηση της συγκεκριμένης πλαγιάς</b>. Το ψηφιακό μοντέλο εδάφους έχει ανάλυση περίπου 90 m, οπότε υποεκτιμά τις κλίσεις και δεν «βλέπει» λούκια, κορνίζες, βράχινες ζώνες και μικρές απότομες πλαγιές· γι' αυτό ως απότομο θεωρείται ήδη το έδαφος από 27°. Ελέγχεται η πλαγιά έως 300 m επάνω από το μονοπάτι, όχι ολόκληρη η λεκάνη από την οποία μπορεί να κατέβει χιονοστιβάδα. Τα μονοπάτια προέρχονται από το OpenStreetMap και ενδέχεται να είναι ελλιπή ή να μη συμπίπτουν με τη χειμερινή διαδρομή. Υψόμετρα: Open-Meteo (Copernicus DEM).</p></details>${WARN}`;
 }
 function groundHTML(days,a){
@@ -513,6 +539,7 @@ function groundHTML(days,a){
   return `<div class="gr"><div><span>👣</span><div><b>${g.surf}.</b></div></div><div><span>📏</span><div><b>Βύθισμα περίπου ${f(g.sink)} cm</b> — ${g.sinkL}.</div></div><div><span>🧗</span><div>${g.gear.map(x=>`<span class="tag" style="border-color:${col[x[2]]};color:${col[x[2]]}">${x[0]}: ${x[1]}</span>`).join(" ")}</div></div>${g.notes.map(n=>`<div><span>⚠️</span><div>${n}</div></div>`).join("")}</div>`;
 }
 function mapView(lat,lon,z,mark){
+  if(navigator.onLine===false)return '<div class="c e">Ο χάρτης και το ραντάρ χρειάζονται σύνδεση στο διαδίκτυο.</div>';
   const lev=(mov==="wind"||mov==="temp")?mlev:"surface",prod=mov==="radar"?"radar":mov==="satellite"?"satellite":"ecmwf";
   const u=`https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=${z}&overlay=${mov}&product=${prod}&level=${lev}&lat=${lat}&lon=${lon}&message=true`+(mark?`&marker=true&detailLat=${lat}&detailLon=${lon}`:"");
   return `<div class="bar">${OV.map(([k,l])=>`<button class="btn ${k===mov?"on":""}" data-ov="${k}">${l}</button>`).join("")}</div>`+
@@ -676,6 +703,7 @@ function wxView(i){
   ${sect("wx","Αναλυτικός καιρός",()=>`${hourView(i)}<h3 style="margin-top:14px">${win.length} ημέρες</h3>${chart(win,a0)}<div class="tw"><table><tr><th>Ημέρα</th><th>Χιόνι cm</th><th>Βροχή mm</th><th>T ελάχ/μέγ</th><th>Άνεμος / ριπές</th><th>Υγρ. %</th><th>Νέφη %</th><th>Ισόθ. 0° m</th></tr>${win.map((x,k)=>`<tr class="${a0+k===sel?"sel":""}"><td>${dl(x.date)}${a0+k>T0?"*":""}</td><td>${f(x.snow)}</td><td>${f(x.rain)}</td><td>${f(x.tmin)} / ${f(x.tmax)}</td><td>${cmp(x.dir)} ${f(x.wind)} / ${f(x.gust)}</td><td>${f(x.rh)}</td><td>${f(x.cloud)}</td><td>${f(x.flmin)}–${f(x.flmax)}</td></tr>`).join("")}</table></div><div class="e">* πρόγνωση · άνεμος σε km/h</div>`)}
   ${sect("alt","Θερμοκρασία ανά υψόμετρο",()=>altView(i))}
   ${sect("map","Χάρτης περιοχής",()=>mapView(m[1],m[2],10,true))}
+  ${offCard(i)}
   ${WARN}`;
 }
 function mtnView(){
@@ -724,8 +752,10 @@ function csv(){
   const u=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
   a.href=u;a.download="kairos-vouna-"+DATA[0][T0].date+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5e3);
 }
-function route(){trSel=null;trBusy="";const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null;render();window.scrollTo(0,0)}
+function route(){trSel=null;trBusy="";const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null;render();window.scrollTo(0,0);if(cur!=null)restore(cur)}
 window.addEventListener("hashchange",route);
+window.addEventListener("online",()=>{if(stale)load(true)});
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&stamp&&Date.now()-stamp>36e5)load(false)});
 $("back").onclick=()=>{if(nav){nav=false;history.back()}else location.hash=""};
 $("fav").onclick=()=>{const n=M[cur][0];FAV.has(n)?FAV.delete(n):FAV.add(n);ls.set("xioniFav",[...FAV]);$("fav").textContent=FAV.has(n)?"★":"☆"};
@@ -735,8 +765,9 @@ $("days").onclick=e=>{const b=e.target.closest("button");if(b){sel=+b.dataset.i;
 function saveFld(){const o=fld(),n=M[cur][0];o[n]={c:SIGNS.map((_,k)=>document.querySelector(`[data-sig="${k}"]`).checked),n:$("note").value,d:today()};ls.set("xioniN",o);$("fst").textContent="Αποθηκεύτηκε."}
 $("v").onclick=async e=>{const t=e.target;let h;
   if(t.closest("#osm"))return loadOsm(cur);
+  if(t.closest("#offdl"))return offGet(cur);
   if(t.closest("#plan"))return planRoute(cur);
-  if(t.closest("#trdel")){const o=gpxStore(),n=M[cur][0];if(o[n]){o[n]=o[n].filter(x=>x.id!==trSel);ls.set("xioniG",o)}TR[cur].list=TR[cur].list.filter(x=>x.id!==trSel);trSel=null;return render()}
+  if(t.closest("#trdel")){const o=gpxStore(),n=M[cur][0];if(o[n]){o[n]=o[n].filter(x=>x.id!==trSel);ls.set("xioniG",o)}TR[cur].list=TR[cur].list.filter(x=>x.id!==trSel);trSel=null;saveTr(cur);return render()}
   if(h=t.closest("[data-tr]"))return openTrail(cur,h.dataset.tr);
   if(t.closest("#csv"))return csv();if(t.closest("#re"))return load(true);
   if(t.closest("#clr")){const o=fld();delete o[M[cur][0]];ls.set("xioniN",o);return render()}
@@ -749,7 +780,7 @@ $("v").onclick=async e=>{const t=e.target;let h;
   if(h=t.closest("[data-m]")){nav=true;mtab="wx";location.hash="#m"+h.dataset.m}};
 $("v").onchange=e=>{if(e.target.id==="pfrom"||e.target.id==="pto"){trails(cur)[e.target.id==="pfrom"?"from":"to"]=+e.target.value;return}if(e.target.id==="gpx"){if(e.target.files[0])readGpx(e.target.files[0],cur);return}if(e.target.id==="sort"){so=e.target.value;render()}else if(e.target.dataset.sig)saveFld()};
 $("v").oninput=e=>{if(e.target.id==="q"){q=e.target.value;$("rows").innerHTML=rowsHTML()}else if(e.target.id==="note")saveFld()};
-{const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null}
+{const x=/^#m(\d+)$/.exec(location.hash);cur=x&&+x[1]<M.length?+x[1]:null;if(cur!=null)restore(cur)}
 load(false);
 </script>
 </body>
