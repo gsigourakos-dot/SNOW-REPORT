@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Χιόνι">
-<meta name="theme-color" content="#10151b">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Χιόνι Ελλάδας – συνθήκες βουνού</title>
@@ -102,6 +102,34 @@ details.pb{border-bottom:0;padding:7px 10px;margin:6px 0;background:var(--bg);bo
 .wr .ic{font-size:20px;text-align:center}
 .wr span:last-child{text-align:right}
 iframe{width:100%;height:68vh;border:0;border-radius:12px;display:block}
+
+/* liquid glass theme */
+:root{--bg:rgba(255,255,255,.07);--card:rgba(255,255,255,.085);--ink:#f4f7fa;--mut:#a9b4c0;--line:rgba(255,255,255,.15);--acc:#8ccbff;--l0:#7d8894;--l1:#2fa86a;--l2:#e39a1c;--l3:#e0483a;color-scheme:dark}
+html{background:#000}
+body{background:transparent;color:var(--ink)}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(38% 30% at 18% 12%,rgba(70,140,255,.34),transparent 70%),radial-gradient(34% 28% at 88% 30%,rgba(150,90,255,.26),transparent 70%),radial-gradient(42% 30% at 50% 92%,rgba(40,200,210,.22),transparent 70%)}
+.c,.t4>div,details.c,#days button,select,.btn,input[type=search],textarea,#back,#fav{background:var(--card);border:1px solid var(--line);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.4);color:var(--ink)}
+.c,.t4>div,details.c{border-radius:22px}
+details.c .c{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.btn,select,#days button{border-radius:999px;padding:7px 13px}
+#days button{border-radius:16px}
+.btn.on,#days button.on{background:rgba(140,203,255,.32);border-color:rgba(140,203,255,.75);color:#fff}
+#top{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-bottom:1px solid var(--line)}
+#nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding-bottom:0;border-radius:30px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 40px rgba(0,0,0,.6)}
+#nav button{border-radius:24px;margin:4px}
+#nav button.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.hero{border:1px solid rgba(255,255,255,.28);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 14px 40px rgba(0,0,0,.5);background-image:linear-gradient(135deg,rgba(255,255,255,.26),rgba(0,0,0,.22))}
+.chip{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3)}
+.b{box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.g div,.p,details.pb,.hs>div.now,.wr.now{background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.hm input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 40px rgba(0,0,0,.55)}
+input::placeholder,textarea::placeholder{color:var(--mut)}
+select option{background:#1c1c1e;color:#fff}
+td.cold{color:#7cc6ff}td.warm{color:#ff8e7f}
+tr.sel td{background:rgba(255,255,255,.1)}
+.c a,.e a{color:var(--acc)}
+iframe{border-radius:22px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
