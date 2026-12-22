@@ -284,10 +284,41 @@ const odb={p:null,open(){return this.p||(this.p=new Promise((y,n)=>{try{const r=
   async set(k,v){try{const d=await this.open();await new Promise((y,n)=>{const t=d.transaction("o","readwrite");t.objectStore("o").put(v,k);t.oncomplete=y;t.onerror=()=>n(t.error);t.onabort=()=>n(t.error)});return true}catch(e){return false}}};
 let OFF={};
 async function offPut(i,part){const k=M[i][0],o=(await odb.get(k))||{};return odb.set(k,Object.assign(o,part))}
-function saveTr(i){const T=TR[i];if(!T)return;return offPut(i,{tr:{list:T.list.map(t=>{const c={...t};delete c.err;return c}),poi:T.poi,G:T.G,osm:T.osm,from:T.from,to:T.to}})}
+function saveTr(i){const T=TR[i];if(!T)return;if(T.osm){const d=trDone();d.add(M[i][0]);ls.set("xioniTr",[...d])}return offPut(i,{tr:{list:T.list.map(t=>{const c={...t};delete c.err;return c}),poi:T.poi,G:T.G,osm:T.osm,from:T.from,to:T.to}})}
 async function restore(i){const o=await odb.get(M[i][0]);if(!o)return;OFF[i]=Object.assign({t:o.t},OFF[i]||{});
   const T=TR[i];if(o.tr&&(!T||(!T.osm&&!T.list.some(t=>t.t)))){const ids=new Set(o.tr.list.map(t=>t.id));TR[i]={...o.tr,list:o.tr.list.concat(((T&&T.list)||[]).filter(t=>!ids.has(t.id)))}}
   if(cur===i)render()}
+let syncMsg="",syncing=false;
+function setSync(m){syncMsg=m;const e=$("sync");if(e)e.textContent=m}
+const trDone=()=>new Set(ls.get("xioniTr")||[]);
+async function syncWx(){
+  const N=12,HV="temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,relative_humidity_2m",tail="&past_days="+PAST+"&forecast_days="+FUT+"&timezone=Europe%2FAthens";
+  for(let k=0;k<M.length;k+=N){const ms=M.slice(k,k+N);setSync("Λήψη για εκτός σύνδεσης: καιρός "+Math.min(k+N,M.length)+"/"+M.length+"…");
+    const a=await getJ("https://api.open-meteo.com/v1/forecast?"+LL(ms)+"&hourly="+HV+tail);await mmPrecip(a,LL(ms));
+    const b=await getJ("https://api.open-meteo.com/v1/forecast?latitude="+ms.map(m=>m[1])+"&longitude="+ms.map(m=>m[2])+"&hourly="+PL.map(p=>"temperature_"+p+"hPa,geopotential_height_"+p+"hPa")+tail);
+    for(let j=0;j<ms.length;j++){const i=k+j;if(HR[i]!=="…")HR[i]=a[j].hourly;if(ALT[i]!=="…")ALT[i]=b[j].hourly;await offPut(i,{hr:a[j].hourly,alt:b[j].hourly,t:Date.now()});OFF[i]={...(OFF[i]||{}),t:Date.now()}}}
+  ls.set("xioniSync",Date.now());
+}
+async function syncTr(){
+  let fails=0;const order=M.map((_,i)=>i).sort((a,b)=>FAV.has(M[b][0])-FAV.has(M[a][0]));
+  for(const i of order){const dn=trDone();if(dn.has(M[i][0])||i===cur)continue;if(fails>=2||navigator.onLine===false)break;
+    setSync("Λήψη για εκτός σύνδεσης: μονοπάτια "+dn.size+"/"+M.length+" ("+M[i][0]+")…");
+    const o=await odb.get(M[i][0]);if(o&&o.tr&&o.tr.osm&&!(TR[i]&&TR[i].osm))TR[i]=o.tr;
+    const T=trails(i);if(!T.osm)await loadOsm(i,true);
+    if(!T.osm){fails++;await new Promise(z=>setTimeout(z,8000));continue}fails=0;
+    if(!T.list.some(t=>t.plan))await planRoute(i,true);
+    for(const t of T.list.filter(t=>!t.t).slice(0,3)){try{await terrain(t)}catch(e){}}
+    if(await saveTr(i)){dn.add(M[i][0]);ls.set("xioniTr",[...dn])}
+    if(cur!==i)delete TR[i];await new Promise(z=>setTimeout(z,3000))}
+}
+async function autoSync(){
+  if(syncing||navigator.onLine===false)return;syncing=true;let wx=true;
+  try{if(Date.now()-(ls.get("xioniSync")||0)>36e5)await syncWx()}catch(e){wx=false}
+  try{if(wx)await syncTr()}catch(e){}
+  const n=trDone().size,t=ls.get("xioniSync");
+  setSync(t?"Διαθέσιμα εκτός σύνδεσης: καιρός όλων των βουνών ("+new Date(t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"short"})+") · μονοπάτια "+n+"/"+M.length+(n<M.length?" — τα υπόλοιπα στο επόμενο άνοιγμα":""):"Η αυτόματη λήψη για εκτός σύνδεσης δεν ολοκληρώθηκε.");
+  syncing=false;
+}
 const settle=async(o,i)=>{for(let k=0;k<120&&o[i]==="…";k++)await new Promise(z=>setTimeout(z,300))};
 async function offGet(i){
   const T=trails(i),S=m=>{OFF[i]={...(OFF[i]||{}),busy:m,msg:""};if(cur===i)render()},keep=trSel;let note="";
@@ -303,7 +334,7 @@ async function offGet(i){
   if(cur===i)render();
 }
 function offCard(i){const o=OFF[i]||{};
-  return `<div class="c"><h3>Εκτός σύνδεσης</h3><p class="e">${o.busy||((o.msg?o.msg+" ":"")+(o.t?"Αποθηκευμένο στο κινητό: "+new Date(o.t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"short"}):"Κατεβάστε το βουνό πριν φύγετε, ώστε ο ωριαίος καιρός, οι θερμοκρασίες ανά υψόμετρο, τα μονοπάτια και οι κλίσεις τους να είναι διαθέσιμα χωρίς σήμα."))}</p><div class="bar"><button class="btn on" id="offdl" ${o.busy?"disabled":""}>${o.t?"Ανανέωση λήψης":"Λήψη για εκτός σύνδεσης"}</button></div></div>`}
+  return `<div class="c"><h3>Εκτός σύνδεσης</h3><p class="e">${o.busy||((o.msg?o.msg+" ":"")+(o.t?"Αποθηκευμένο στο κινητό: "+new Date(o.t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"short"}):"Η λήψη γίνεται αυτόματα για όλα τα βουνά σε κάθε άνοιγμα της εφαρμογής με σύνδεση· με το κουμπί την επαναλαμβάνετε αμέσως για το βουνό αυτό."))}</p><div class="bar"><button class="btn on" id="offdl" ${o.busy?"disabled":""}>${o.t?"Ανανέωση λήψης":"Λήψη για εκτός σύνδεσης"}</button></div></div>`}
 const pk=a=>{const k=Object.keys(a[0][0][0]);return {k,v:a.map(b=>b.map(m=>m.map(d=>k.map(x=>d[x]))))}};
 const unpk=p=>p.v.map(b=>b.map(m=>m.map(r=>Object.fromEntries(p.k.map((x,j)=>[x,r[j]])))));
 const today=()=>new Date().toLocaleDateString("sv",{timeZone:"Europe/Athens"});
@@ -331,7 +362,7 @@ async function load(force){
   }
   FC=unpk(c.p);stamp=c.t;
   $("st").textContent=(stale?"Εκτός σύνδεσης · δεδομένα της ":"Ενημέρωση: ")+new Date(c.t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"short"});
-  build();loadArc();
+  build();loadArc();if(!stale)setTimeout(autoSync,1500);
 }
 async function loadArc(){
   const end=shift(FC[0][0][0].date,-1),start=shift(end,-HIST+1);
@@ -433,8 +464,8 @@ function shortest(G,s,t){
   let end=t,part=false;if(D[t]===Infinity){let bd=1e12;for(let k=0;k<n;k++)if(D[k]<Infinity){const d=hav(G.C[k],G.C[t]);if(d<bd){bd=d;end=k}}part=true;if(bd>.6*hav(G.C[s],G.C[t]))return null}
   const out=[];for(let u=end;u!==-1;u=P[u])out.push(G.C[u]);out.reverse();out.part=part;return out;
 }
-async function loadOsm(i){
-  const m=M[i],T=trails(i);trBusy="Λήψη μονοπατιών και σημείων από το OpenStreetMap· μπορεί να χρειαστεί έως ένα λεπτό…";render();
+async function loadOsm(i,quiet){
+  const m=M[i],T=trails(i);if(!quiet){trBusy="Λήψη μονοπατιών και σημείων από το OpenStreetMap· μπορεί να χρειαστεί έως ένα λεπτό…";render()}
   try{const ar=`(around:7000,${m[1]},${m[2]})`,q=`[out:json][timeout:50];relation["route"~"^(hiking|foot)$"]${ar};out geom(${m[1]-.08},${m[2]-.1},${m[1]+.08},${m[2]+.1});way["highway"~"^(path|footway|track|steps|bridleway|unclassified|tertiary|secondary|service|residential|road)$"]${ar};out tags geom;(nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]${ar};node["natural"~"^(peak|saddle)$"]["name"]${ar};node["place"~"^(village|hamlet)$"]["name"](around:9000,${m[1]},${m[2]}););out center tags;`;
     const go=()=>fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)});let r=await go();if(r.status===429||r.status>=500){await new Promise(z=>setTimeout(z,4000));r=await go()}if(!r.ok)throw new Error("HTTP "+r.status);
     const j=await r.json(),by={},all=[],poi=[{name:"Κορυφή "+m[0].replace(/ \(.*/,"")+" (κατά προσέγγιση)",p:[m[1],m[2]],k:1,ele:m[3],syn:true}];
@@ -449,18 +480,18 @@ async function loadOsm(i){
     T.poi=poi.sort((a,b)=>a.k-b.k||b.ele-a.ele||a.name.localeCompare(b.name,"el"));
     T.from=Math.max(0,T.poi.findIndex(x=>x.k===0));if(T.poi[T.from].k!==0)T.from=Math.max(0,T.poi.findIndex(x=>x.k===3));
     let bt=T.poi.findIndex(x=>x.syn),bd=2500;T.poi.forEach((x,k)=>{if(x.k===1&&!x.syn){const d=hav(x.p,[m[1],m[2]])-x.ele/2;if(d<bd){bd=d;bt=k}}});T.to=bt;
-    trBusy="";saveTr(i);
-  }catch(e){trBusy="Η λήψη από το OpenStreetMap απέτυχε ("+e.message+")· δοκιμάστε ξανά ή εισαγάγετε αρχείο GPX."}
+    if(!quiet)trBusy="";saveTr(i);
+  }catch(e){if(!quiet)trBusy="Η λήψη από το OpenStreetMap απέτυχε ("+e.message+")· δοκιμάστε ξανά ή εισαγάγετε αρχείο GPX."}
   if(cur===i&&mtab==="trails")render();
 }
-function planRoute(i){
-  const T=trails(i);if(!T.G||!T.poi){trBusy="Για νέα διαδρομή φορτώστε πρώτα τα μονοπάτια (απαιτεί σύνδεση).";return render()}const A=T.poi[T.from],B=T.poi[T.to];if(!A||!B||T.from===T.to){trBusy="Επιλέξτε δύο διαφορετικά σημεία.";return render()}
+async function planRoute(i,quiet){
+  const T=trails(i);if(quiet&&(!T.G||!T.poi||T.from===T.to||!T.poi[T.from]||!T.poi[T.to]))return;if(!T.G||!T.poi){trBusy="Για νέα διαδρομή φορτώστε πρώτα τα μονοπάτια (απαιτεί σύνδεση).";return render()}const A=T.poi[T.from],B=T.poi[T.to];if(!A||!B||T.from===T.to){trBusy="Επιλέξτε δύο διαφορετικά σημεία.";return render()}
   const [s,ds]=nearest(T.G,A.p),[t,dt]=nearest(T.G,B.p);let pts=null,direct=false;
   let part=false;if(s>=0&&t>=0&&ds<600&&dt<600){const path=shortest(T.G,s,t);if(path){part=!!path.part;if(part){const L=path[path.length-1],n=Math.max(2,Math.round(hav(L,B.p)/100));for(let k=1;k<n;k++)path.push([L[0]+(B.p[0]-L[0])*k/n,L[1]+(B.p[1]-L[1])*k/n])}pts=[A.p,...path,B.p]}}
   if(!pts){const n=Math.min(200,Math.max(2,Math.round(hav(A.p,B.p)/100)));pts=Array.from({length:n+1},(_,k)=>[A.p[0]+(B.p[0]-A.p[0])*k/n,A.p[1]+(B.p[1]-A.p[1])*k/n]);direct=true}
   const id="p"+T.from+"-"+T.to,nm=A.name.replace(/ · .*/,"")+" → "+B.name.replace(/ · .*/,"");
   T.list=T.list.filter(x=>x.id!==id);T.list.unshift({id,name:nm,pts:thin(pts,500),km:plen(pts)/1000||hav(A.p,B.p)/1000,plan:true,direct,part});
-  trBusy="";return openTrail(i,id);
+  if(quiet){try{await terrain(T.list[0])}catch(e){}return}trBusy="";return openTrail(i,id);
 }
 function readGpx(file,i){
   const fr=new FileReader();fr.onload=()=>{try{const x=new DOMParser().parseFromString(fr.result,"application/xml");let n=[...x.querySelectorAll("trkpt")];if(!n.length)n=[...x.querySelectorAll("rtept")];
@@ -669,7 +700,7 @@ function homeView(){
   <details class="c"><summary>Γλωσσάρι</summary>${GLOSS.map(([t,x])=>`<details><summary>${t}</summary><p>${x}</p></details>`).join("")}</details>
   <details class="c"><summary>Κριτήρια της εκτίμησης και πηγές</summary>${CRIT}</details>
   <details class="c"><summary>Δεδομένα και περιορισμοί</summary><p class="e">Πηγή δεδομένων: Open-Meteo (ωριαία δεδομένα μοντέλων· ιστορικό 4 μηνών από το αρχείο επανανάλυσης, τελευταίες 10 ημέρες και πρόγνωση από τα επιχειρησιακά μοντέλα· θερμοκρασία ανηγμένη στο υψόμετρο της κορυφής, και για τη χαμηλότερη ζώνη με τυπική βαθμίδα 6,5 °C ανά 1000 m). Η χιονόπτωση υπολογίζεται από τον συνολικό υετό και τη θερμοκρασία στο επιλεγμένο υψόμετρο (χιόνι έως +0,5 °C, μικτός υετός έως +2 °C)· για τις τελευταίες 10 ημέρες και την πρόγνωση ο υετός είναι ο μέσος όρος πέντε μοντέλων (ECMWF, ICON, GFS, Météo-France, UKMO), και στη σύνοψη εμφανίζεται το εύρος μεταξύ τους ως μέτρο της αβεβαιότητας. Ο άνεμος του μοντέλου (10 m) κατά κανόνα υποεκτιμά τον άνεμο στις κορυφογραμμές, ενώ το ύψος χιονιού του μοντέλου αφορά το μέσο υψόμετρο του πλέγματος. Οι συντεταγμένες και τα υψόμετρα των ορεινών όγκων είναι κατά προσέγγιση. Η στρωματογραφία είναι υπολογιστική εκτίμηση και όχι μέτρηση. Χάρτες: Windy.com.</p></details>${WARN}`;
-  return `<div class="hm"><div style="font-size:44px">🏔️</div><input id="q" type="search" placeholder="Αναζήτηση βουνού" autocomplete="off" value="${q.replace(/"/g,"&quot;")}"></div><div id="rows" style="display:grid;gap:8px">${rowsHTML()}</div>`;
+  return `<div class="hm"><div style="font-size:44px">🏔️</div><input id="q" type="search" placeholder="Αναζήτηση βουνού" autocomplete="off" value="${q.replace(/"/g,"&quot;")}"><div class="e" id="sync" style="margin-top:14px;text-align:center;min-height:2.6em">${syncMsg}</div></div><div id="rows" style="display:grid;gap:8px">${rowsHTML()}</div>`;
 }
 const SIGNS=["Πρόσφατες χιονοστιβάδες σε παρόμοιες πλαγιές","Ήχοι «γουμφ» ή αισθητή καθίζηση του χιονοστρώματος","Ρωγμές που διαδίδονται γύρω από τα πόδια ή τα σκι","Έντονη μεταφορά χιονιού από τον άνεμο, φρέσκες εναποθέσεις ή κορνίζες","Πάνω από 30 cm νέου χιονιού ή βροχή επάνω στο χιόνι","Απότομη άνοδος της θερμοκρασίας, βρεγμένο χιόνι που βουλιάζει"];
 function rose(a){
